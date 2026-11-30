@@ -45,7 +45,8 @@ function useShapes(strip, overlays) {
 
 function Panel({ p, g, h, handlers }) {
   const vs = p.vals.filter((v) => v != null), lines = p.lines || [];
-  const lo = p.min ?? Math.min(...vs, ...lines.map((l) => l.v)), hi = Math.max(...vs, ...lines.map((l) => l.v)) * 1.05 || 1;
+  const dmin = Math.min(...vs, ...lines.map((l) => l.v)), dmax = Math.max(...vs, ...lines.map((l) => l.v)), pad = (dmax - dmin) * 0.05;
+  const lo = p.min ?? dmin - pad, hi = p.min != null ? dmax * 1.05 || 1 : dmax + pad;
   const T = 18, B = PANEL_H - 8, y = (v) => T + (1 - (v - lo) / (hi - lo || 1)) * (B - T);
   const segs = []; let cur = [];
   p.vals.forEach((v, i) => { if (v == null) { if (cur.length) segs.push(cur); cur = []; } else cur.push(`${g.x(i).toFixed(1)},${y(v).toFixed(1)}`); });
@@ -105,7 +106,7 @@ export default function PriceChart({ strip, band = false, overlays = [] }) {
   const pointer = { onPointerMove: pick, onPointerDown: pick, onPointerLeave: (e) => e.pointerType === 'mouse' && setH(null) };
 
   const s = h != null ? strip[h] : null, cx = s ? g.x(h) : 0;
-  const hits = s ? shapes.markers.filter((m) => m.i === h) : [];
+  const hits = s ? shapes.markers.filter((m) => m.i === h) : [], inSpans = s ? shapes.spans.filter((sp) => h >= sp.i0 && h <= sp.i1) : [];
   return (
     <div className="chartwrap">
       <svg viewBox={`0 0 ${W} ${H}`} className="chart" tabIndex={0} role="img"
@@ -116,7 +117,9 @@ export default function PriceChart({ strip, band = false, overlays = [] }) {
         {shapes.markers.map((m, k) => (
           m.kind === 'ring'
             ? <circle key={k} cx={g.x(m.i)} cy={g.y(g.lp[m.i])} r="10" fill="none" stroke={m.color || '#c8402f'} strokeWidth="2.5"><title>{m.title}</title></circle>
-            : <circle key={k} cx={g.x(m.i)} cy={g.y(g.lp[m.i])} r="4" fill={m.color || '#c8402f'} stroke="#fff" strokeWidth="1.2"><title>{m.title}</title></circle>
+            : m.kind === 'diamond'
+              ? <polygon key={k} points={`${g.x(m.i)},${g.y(g.lp[m.i]) - 7} ${g.x(m.i) + 7},${g.y(g.lp[m.i])} ${g.x(m.i)},${g.y(g.lp[m.i]) + 7} ${g.x(m.i) - 7},${g.y(g.lp[m.i])}`} fill={m.hollow ? '#fff' : m.color || '#1d5fa8'} stroke={m.color || '#1d5fa8'} strokeWidth="2"><title>{m.title}</title></polygon>
+              : <circle key={k} cx={g.x(m.i)} cy={g.y(g.lp[m.i])} r="4" fill={m.color || '#c8402f'} stroke="#fff" strokeWidth="1.2"><title>{m.title}</title></circle>
         ))}
         {s && (
           <g pointerEvents="none">
@@ -133,6 +136,7 @@ export default function PriceChart({ strip, band = false, overlays = [] }) {
           <span>Index {s.p.toLocaleString('de-DE', { maximumFractionDigits: 0 })}</span>
           {band && <span>{s.c != null ? <><i className="dot" style={{ background: COLORS[s.c] }} /> {LABEL[s.c]}</> : 'keine Ampel (zu wenig Daten)'}</span>}
           {shapes.panels.map((p) => p.vals[h] != null && <span key={p.id}>{p.label}: {fnum(p.vals[h], p.decimals ?? 1)}</span>)}
+          {inSpans.map((sp, k) => <span key={`s${k}`}>{sp.short || sp.title}</span>)}
           {hits.map((m, k) => <span key={k}>{m.title}</span>)}
         </div>
       )}
