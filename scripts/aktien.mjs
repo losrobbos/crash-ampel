@@ -1,6 +1,6 @@
 // Daten-Job der Aktien-Crash-Ampel
-import { fred, fredRaw, yahoo, weekly } from './lib.mjs';
-const FRED = ['NFCI', 'STLFSI4', 'BAMLH0A0HYM2', 'VIXCLS', 'ICSA']; // T10Y3M wird unten separat geholt (Tageswerte für das Monatsmittel)
+import { fred, fredRaw, yahoo, weekly, weeklyMax } from './lib.mjs';
+const FRED = ['NFCI', 'STLFSI4', 'BAMLH0A0HYM2', 'ICSA']; // T10Y3M und VIXCLS werden unten separat geholt (Tageswerte)
 const INDEX = { SPX: '^GSPC', NDX: '^NDX' };
 // REL-BEGIN
 // Abstand des 4-Wochen-Schnitts zu seinem 52-Wochen-Tief in Prozent (ab dem 52. Wert)
@@ -34,6 +34,8 @@ export async function fetchAktien() {
   const series = {}, prices = {};
   let spreadRaw;
   await Promise.all([
+    // VIX: Wochenschluss für die Ampel, Wochenhoch der Tagesschlusskurse für die Signale im Chart (Spitzen mitten in der Woche)
+    (async () => { const raw = await fredRaw('VIXCLS'); series.VIXCLS = weekly(raw); series.VIXCLS_MAX = weeklyMax(raw); console.log('FRED VIXCLS', series.VIXCLS.length); })(),
     (async () => { spreadRaw = await fredRaw('T10Y3M'); series.T10Y3M = weekly(spreadRaw); console.log('FRED T10Y3M', series.T10Y3M.length); })(),
     ...FRED.map(async (id) => { series[id] = await fred(id); console.log('FRED', id, series[id].length); }),
     ...Object.entries(INDEX).map(async ([k, s]) => { prices[k] = await yahoo(s); console.log('Yahoo', k, prices[k].length); }),

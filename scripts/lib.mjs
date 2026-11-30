@@ -6,6 +6,15 @@ export const fri = (iso) => {
 };
 // Pro Woche (Samstag bis Freitag) bleibt der letzte Wert, mit seinem ECHTEN Datum (nicht dem Freitag der Woche)
 export const weekly = (rows) => [...new Map(rows.map(([d, v]) => [fri(d), [d, v]])).values()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+// Pro Woche das HÖCHSTE der Tageswerte: [letztes Datum der Woche, Maximum, Datum des Höchsttags]
+export const weeklyMax = (rows) => {
+  const m = new Map();
+  for (const [d, v] of rows) {
+    const k = fri(d), c = m.get(k);
+    if (!c) m.set(k, { d, v, pd: d }); else { c.d = d; if (v >= c.v) { c.v = v; c.pd = d; } }
+  }
+  return [...m.values()].sort((a, b) => (a.d < b.d ? -1 : 1)).map((c) => [c.d, c.v, c.pd]);
+};
 const get = async (url, headers = {}) => {
   const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 crash-ampel', ...headers } });
   if (!r.ok) throw new Error(`${r.status} ${url}`);

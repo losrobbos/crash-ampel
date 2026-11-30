@@ -1,0 +1,18 @@
+// Plug & Play: jede Datei src/overlays/<name>.overlay.js mit default-Export wird automatisch registriert.
+//
+// Vertrag eines Overlays:
+// {
+//   id, label, group, order, defaultOn, color,      // Anzeige und Reihenfolge
+//   about,                                          // Kurzbeschreibung (ein Satz)
+//   needs: ['VIXCLS_MAX'],                          // Datenreihen in data-aktien.json, ohne sie ist das Overlay gesperrt
+//   params: [{ key, label, min, max, step, def, presets? }, { key, label, type: 'bool', def }],
+//   compute({ series, px }, params) -> {
+//     markers?: [{ d, kind: 'ring' | 'dot', color?, title }],       // Marker an einer Woche (Datum d, ISO)
+//     spans?:   [{ from, to, color?, title }],                      // schattierter Zeitraum
+//     panel?:   { label, series: [[d, v]], lines?: [{ v, label, color? }], min?, color?, decimals? }, // Linie unter dem Chart
+//     table?:   { title, note?, groups?: [{ label, span }], columns: [..], rows: [[..]] },
+//   }
+// }
+// compute läuft immer über die GESAMTE Historie; der Chart schneidet nur den sichtbaren Ausschnitt zu.
+const mods = import.meta.glob('./*.overlay.js', { eager: true });
+export const OVERLAYS = Object.values(mods).map((m) => m.default).sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
