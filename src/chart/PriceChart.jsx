@@ -112,7 +112,7 @@ export default function PriceChart({ strip, band = false, overlays = [] }) {
       <svg viewBox={`0 0 ${W} ${H}`} className="chart" tabIndex={0} role="img"
         aria-label={`Indexverlauf${band ? ' mit Ampelfarbe je Woche' : ''}${shapes.markers.length ? ` und ${shapes.markers.length} Markierungen` : ''}. Pfeiltasten wählen die Woche, Umschalt+Pfeil springt 13 Wochen.`}
         {...pointer} onKeyDown={key} onFocus={() => h == null && setH(P - 1)} onBlur={() => setH(null)}>
-        {shapes.spans.map((sp, k) => <rect key={k} x={g.x(sp.i0) - g.cw / 2} y={TOP} width={g.x(sp.i1) - g.x(sp.i0) + g.cw} height={bottom - TOP} fill={sp.color || '#c8402f'} opacity="0.14"><title>{sp.title}</title></rect>)}
+        {shapes.spans.map((sp, k) => <rect key={k} x={g.x(sp.i0) - g.cw / 2} y={TOP} width={g.x(sp.i1) - g.x(sp.i0) + g.cw} height={bottom - TOP} fill={sp.color || '#c8402f'} opacity={sp.opacity ?? 0.14}><title>{sp.title}</title></rect>)}
         <Layer strip={strip} g={g} band={band} />
         {shapes.markers.map((m, k) => (
           m.kind === 'ring'

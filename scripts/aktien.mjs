@@ -1,6 +1,6 @@
 // Daten-Job der Aktien-Crash-Ampel
 import { fred, fredRaw, yahoo, weekly, weeklyMax } from './lib.mjs';
-const FRED = ['NFCI', 'STLFSI4', 'BAMLH0A0HYM2', 'ICSA']; // T10Y3M und VIXCLS werden unten separat geholt (Tageswerte)
+const FRED = ['NFCI', 'STLFSI4', 'BAMLH0A0HYM2', 'ICSA', 'USREC']; // T10Y3M und VIXCLS werden unten separat geholt (Tageswerte)
 const INDEX = { SPX: '^GSPC', NDX: '^NDX' };
 // REL-BEGIN
 // Abstand des 4-Wochen-Schnitts zu seinem 52-Wochen-Tief in Prozent (ab dem 52. Wert)

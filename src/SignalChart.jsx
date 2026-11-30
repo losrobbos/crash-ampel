@@ -106,7 +106,7 @@ export function SignalView({ data, cfg }) {
                   </label>
                   <p className="sub">{o.about}</p>
                   {miss.length > 0 && <p className="sub">Daten fehlen ({miss.join(', ')}). Bitte <code>npm run fetch</code> ausführen.</p>}
-                  {on[o.id] && !miss.length && (
+                  {on[o.id] && !miss.length && o.params.length > 0 && (
                     <div className="params">
                       {o.params.map((q) => <Param key={q.key} q={q} value={params[o.id][q.key]} onChange={(v) => setParams({ ...params, [o.id]: { ...params[o.id], [q.key]: v } })} />)}
                       <button onClick={() => setParams({ ...params, [o.id]: defaults(o) })}>Zurücksetzen</button>
