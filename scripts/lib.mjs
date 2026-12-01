@@ -15,7 +15,7 @@ export const weeklyMax = (rows) => {
   }
   return [...m.values()].sort((a, b) => (a.d < b.d ? -1 : 1)).map((c) => [c.d, c.v, c.pd]);
 };
-const get = async (url, headers = {}) => {
+export const get = async (url, headers = {}) => {
   const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 crash-ampel', ...headers } });
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return r;

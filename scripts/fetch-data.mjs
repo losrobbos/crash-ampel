@@ -2,8 +2,9 @@
 // Fällt ein Job aus, werden die übrigen trotzdem geschrieben; nur wenn ALLE scheitern, bricht das Skript ab.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fetchAktien } from './aktien.mjs';
+import { fetchDaily } from './daily.mjs';
 
-const JOBS = { aktien: fetchAktien };
+const JOBS = { aktien: fetchAktien, daily: fetchDaily };
 mkdirSync('public', { recursive: true });
 let ok = 0;
 for (const [id, job] of Object.entries(JOBS)) {
