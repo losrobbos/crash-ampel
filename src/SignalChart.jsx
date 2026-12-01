@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import PriceChart from './chart/PriceChart.jsx';
 import { OVERLAYS } from './overlays/index.js';
+import { dayStrip, decodeBars, dfmt, fnum, pct, weeklyBars, yearStats } from './chart/utils.js';
 
 const RANGES = [[0, 'Alles'], [30, '30 J.'], [20, '20 J.'], [10, '10 J.'], [5, '5 J.']];
-const KEY = 'crash-ampel:signale:v1';
+const KEY = 'crash-ampel:signale:v2';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* Speicher gesperrt: egal */ } };
 
@@ -55,42 +56,94 @@ function ResultTable({ t }) {
   );
 }
 
+// Kennzahlen des gewählten Jahres und die Signale darin
+function YearPanel({ year, stats, signals }) {
+  const items = [
+    ['Jahresrendite', pct(stats.ret)],
+    ['Handelstage', String(stats.days)],
+    ['Höchststand', `${fnum(stats.hi[1], 0)} (${dfmt(stats.hi[0])})`],
+    ['Tiefststand', `${fnum(stats.lo[1], 0)} (${dfmt(stats.lo[0])})`],
+    ['Größter Rückgang im Jahr', `${pct(stats.dd)} (Tief am ${dfmt(stats.ddDay)})`],
+    ['Bester / schlechtester Tag', stats.best ? `${pct(stats.best[1])} (${dfmt(stats.best[0])}) / ${pct(stats.worst[1])} (${dfmt(stats.worst[0])})` : '–'],
+  ];
+  return (
+    <section aria-label={`Kennzahlen ${year}`}>
+      <dl className="yearstats">{items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <div className="tablewrap">
+        <table>
+          <caption>Signale in {year}</caption>
+          <thead><tr><th>Datum</th><th>Indikator</th><th>Ereignis</th></tr></thead>
+          <tbody>{signals.length ? signals.map((s, i) => <tr key={i}><td>{dfmt(s.d)}</td><td>{s.label}</td><td>{s.title}</td></tr>) : <tr><td colSpan="3">Keine Signale in diesem Jahr bei den aktuellen Einstellungen.</td></tr>}</tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 // Reine Darstellung (ohne Laden), damit sie sich auch ohne Netzwerk testen lässt
 export function SignalView({ data, cfg }) {
   const [saved] = useState(load);
-  const [ref, setRef] = useState(cfg.refs.some(([k]) => k === saved.ref) ? saved.ref : cfg.refs[0][0]);
+  const [ref, setRef] = useState(cfg.refs.some(([k]) => k === saved.ref && data.index[k]) ? saved.ref : cfg.refs[0][0]);
+  const [mode, setMode] = useState(saved.mode === 'year' ? 'year' : 'overview');
   const [range, setRange] = useState(RANGES.some(([k]) => k === saved.range) ? saved.range : 20);
+  const [year, setYear] = useState(Number.isFinite(saved.year) ? saved.year : null);
+  const [kind, setKind] = useState(saved.kind === 'line' ? 'line' : 'candles');
   const [on, setOn] = useState(() => Object.fromEntries(OVERLAYS.map((o) => [o.id, saved.on && o.id in saved.on ? !!saved.on[o.id] : !!o.defaultOn])));
   const [params, setParams] = useState(() => Object.fromEntries(OVERLAYS.map((o) => [o.id, valid(o, saved.params && saved.params[o.id])])));
-  useEffect(() => save({ ref, range, on, params }), [ref, range, on, params]);
+  useEffect(() => save({ ref, mode, range, year, kind, on, params }), [ref, mode, range, year, kind, on, params]);
 
-  const px = data.prices[ref];
+  const idx = data.index[ref];
+  const bars = useMemo(() => decodeBars(idx), [idx]);
+  const closes = useMemo(() => bars.map((b) => [b[0], b[4]]), [bars]);
+  const years = useMemo(() => [...new Set(bars.map((b) => +b[0].slice(0, 4)))], [bars]);
+  const yr = years.includes(year) ? year : years[years.length - 1];
+
   const missing = (o) => o.needs.filter((n) => !data.series[n]);
   const active = OVERLAYS.filter((o) => on[o.id] && !missing(o).length);
   const results = useMemo(
-    () => active.map((o) => ({ o, res: o.compute({ series: data.series, px }, params[o.id]) })),
+    () => active.map((o) => ({ o, res: o.compute({ series: data.series, px: closes, bars }, params[o.id]) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, px, on, params],
+    [data, bars, closes, on, params],
   );
   const overlays = useMemo(() => results.map(({ o, res }) => ({ id: o.id, label: o.label, ...res })), [results]);
-  const strip = useMemo(() => {
-    const all = px.map(([d, p]) => ({ d, p }));
-    if (!range) return all;
-    const c = new Date(all.at(-1).d + 'T00:00:00Z'); c.setUTCFullYear(c.getUTCFullYear() - range);
-    const iso = c.toISOString().slice(0, 10);
-    return all.filter((s) => s.d >= iso);
-  }, [px, range]);
 
+  const weekly = useMemo(() => weeklyBars(bars), [bars]);
+  const overview = useMemo(() => {
+    if (!range) return weekly;
+    const c = new Date(weekly.at(-1).d + 'T00:00:00Z'); c.setUTCFullYear(c.getUTCFullYear() - range);
+    const iso = c.toISOString().slice(0, 10);
+    return weekly.filter((s) => s.d >= iso);
+  }, [weekly, range]);
+  const yearBars = useMemo(() => bars.filter((b) => b[0].startsWith(String(yr))), [bars, yr]);
+  const yearStrip = useMemo(() => dayStrip(yearBars), [yearBars]);
+  const prevClose = useMemo(() => { const p = bars.filter((b) => b[0] < `${yr}-01-01`); return p.length ? p[p.length - 1][4] : null; }, [bars, yr]);
+  const stats = useMemo(() => (yearBars.length ? yearStats(yearBars, prevClose) : null), [yearBars, prevClose]);
+  const signals = useMemo(
+    () => results.flatMap(({ o, res }) => (res.markers || []).filter((m) => m.d.startsWith(String(yr))).map((m) => ({ d: m.d, label: o.label, title: m.title }))).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)),
+    [results, yr],
+  );
+  const ohlcOk = !idx.ohlcFrom || idx.ohlcFrom <= `${yr}-01-01`;
   const groups = [...new Set(OVERLAYS.map((o) => o.group))];
+  const yi = years.indexOf(yr);
   return (
     <main>
       <div className="bar">
         <h1 className="h1s">Signale im Chart</h1>
         <div className="groups">
+          <Group label="Ansicht" items={[['overview', 'Überblick'], ['year', 'Jahr']]} value={mode} onChange={setMode} />
           <Group label="Referenzindex" items={cfg.refs} value={ref} onChange={setRef} />
-          <Group label="Zeitraum" items={RANGES} value={range} onChange={setRange} />
+          {mode === 'overview' && <Group label="Zeitraum" items={RANGES} value={range} onChange={setRange} />}
         </div>
       </div>
+      {mode === 'year' && (
+        <div className="yearbar">
+          <button onClick={() => setYear(years[yi - 1])} disabled={yi <= 0} aria-label="Vorjahr">‹</button>
+          <label className="sel">Jahr <select value={yr} onChange={(e) => setYear(+e.target.value)}>{[...years].reverse().map((y) => <option key={y} value={y}>{y}</option>)}</select></label>
+          <button onClick={() => setYear(years[yi + 1])} disabled={yi >= years.length - 1} aria-label="Folgejahr">›</button>
+          <Group label="Darstellung" items={[['candles', 'Kerzen'], ['line', 'Linie']]} value={ohlcOk ? kind : 'line'} onChange={setKind} />
+        </div>
+      )}
+      {idx.stale && <p className="msg" role="status">Tagesdaten nur bis {dfmt(idx.last)} ({idx.staleReason}).</p>}
 
       <section aria-label="Indikatoren wählen" className="overlays">
         {groups.map((gr) => (
@@ -119,7 +172,10 @@ export function SignalView({ data, cfg }) {
         ))}
       </section>
 
-      <PriceChart strip={strip} overlays={overlays} />
+      {mode === 'overview'
+        ? <PriceChart strip={overview} overlays={overlays} mode="week" />
+        : <PriceChart strip={yearStrip} overlays={overlays} mode="day" kind={ohlcOk ? kind : 'line'} scale="linear" ticks="month" />}
+      {mode === 'year' && stats && <YearPanel year={yr} stats={stats} signals={signals} />}
       {results.map(({ o, res }) => res.table && <ResultTable key={o.id} t={res.table} />)}
     </main>
   );
@@ -128,9 +184,9 @@ export function SignalView({ data, cfg }) {
 export default function SignalPage({ cfg }) {
   const [data, setData] = useState(null), [err, setErr] = useState(false);
   useEffect(() => {
-    fetch(import.meta.env.BASE_URL + cfg.dataFile).then((r) => { if (!r.ok) throw 0; return r.json(); }).then(setData).catch(() => setErr(true));
-  }, [cfg.dataFile]);
-  if (err) return <main><p className="msg">Noch keine Daten. Lokal <code>npm run fetch</code> ausführen (erzeugt <code>public/{cfg.dataFile}</code>) und neu laden.</p></main>;
+    fetch(import.meta.env.BASE_URL + 'data-daily.json').then((r) => { if (!r.ok) throw 0; return r.json(); }).then(setData).catch(() => setErr(true));
+  }, []);
+  if (err) return <main><p className="msg">Noch keine Tagesdaten. Lokal einmalig <code>npm run daily:seed</code>, danach <code>npm run fetch</code> ausführen (erzeugt <code>public/data-daily.json</code>) und neu laden.</p></main>;
   if (!data) return <main><p className="msg">Lade Daten …</p></main>;
   return <SignalView data={data} cfg={cfg} />;
 }

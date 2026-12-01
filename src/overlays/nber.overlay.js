@@ -26,8 +26,8 @@ export default {
       spans,
       table: {
         title: `US-Rezessionen laut NBER: ${recs.length} seit ${recs.length ? recs[0].from.slice(0, 4) : '–'} (unabhängig vom Chart-Ausschnitt)`,
-        note: 'Aktien-Hoch = höchster Wochenschluss in den 24 Monaten vor Rezessionsbeginn (Monate vor Beginn = Abstand dazu). Hoch bis Tief = größter Rückgang vom Hoch bis zum Ende der Rezession; spätere Tiefs (z. B. 2002) sind darin nicht enthalten. Der NBER datiert Rezessionen oft erst Monate bis über ein Jahr nach dem Beginn.',
-        groups: [{ label: '', span: 3 }, { label: 'Index (Wochenschluss)', span: 5 }],
+        note: 'Aktien-Hoch = höchster Schlusskurs in den 24 Monaten vor Rezessionsbeginn (Monate vor Beginn = Abstand dazu). Hoch bis Tief = größter Rückgang vom Hoch bis zum Ende der Rezession; spätere Tiefs (z. B. 2002) sind darin nicht enthalten. Der NBER datiert Rezessionen oft erst Monate bis über ein Jahr nach dem Beginn.',
+        groups: [{ label: '', span: 3 }, { label: 'Index (Schlusskurse)', span: 5 }],
         columns: ['Beginn', 'Ende', 'Dauer (Mon.)', 'Aktien-Hoch davor', 'Mon. vor Beginn', 'Hoch bis Beginn', 'Hoch bis Tief', 'Beginn bis Ende'],
         rows,
       },

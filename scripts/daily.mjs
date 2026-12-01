@@ -10,7 +10,7 @@ import { fredRaw, get } from './lib.mjs';
 
 const SEED_DIR = process.env.DAILY_SEED_DIR || 'data/seed';
 const INDEX = { SPX: { sym: '^GSPC', from: '1970-01-01' }, NDX: { sym: '^NDX', from: '1985-01-01' } };
-const DAILY_SERIES = ['VIXCLS', 'T10Y3M']; // tägliche FRED-Reihen: klein und stabil, werden bei jedem Lauf komplett geholt
+const DAILY_SERIES = ['VIXCLS', 'T10Y3M', 'USREC']; // FRED-Reihen (VIX und Zinsabstand täglich, NBER-Rezessionen monatlich): klein und stabil, werden bei jedem Lauf komplett geholt
 const OVERLAP_DAYS = 14;  // so viele Tage vor dem letzten Seed-Tag wird erneut geladen (korrigiert vorläufige Werte)
 const MAX_DIFF = 0.01;    // weicht ein Schlusskurs im Überlappungsfenster um mehr als 1 % vom Seed ab, wird nicht eingemischt
 const sleep = (ms) => (process.env.DAILY_TEST ? Promise.resolve() : new Promise((r) => setTimeout(r, ms)));
