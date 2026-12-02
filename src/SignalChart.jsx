@@ -88,9 +88,10 @@ export function SignalView({ data, cfg }) {
   const [range, setRange] = useState(RANGES.some(([k]) => k === saved.range) ? saved.range : 20);
   const [year, setYear] = useState(Number.isFinite(saved.year) ? saved.year : null);
   const [kind, setKind] = useState(saved.kind === 'line' ? 'line' : 'candles');
+  const [tip, setTip] = useState(saved.tip === 'float' ? 'float' : 'bar');
   const [on, setOn] = useState(() => Object.fromEntries(OVERLAYS.map((o) => [o.id, saved.on && o.id in saved.on ? !!saved.on[o.id] : !!o.defaultOn])));
   const [params, setParams] = useState(() => Object.fromEntries(OVERLAYS.map((o) => [o.id, valid(o, saved.params && saved.params[o.id])])));
-  useEffect(() => save({ ref, mode, range, year, kind, on, params }), [ref, mode, range, year, kind, on, params]);
+  useEffect(() => save({ ref, mode, range, year, kind, tip, on, params }), [ref, mode, range, year, kind, tip, on, params]);
 
   const idx = data.index[ref];
   const bars = useMemo(() => decodeBars(idx), [idx]);
@@ -132,6 +133,7 @@ export function SignalView({ data, cfg }) {
         <div className="groups">
           <Group label="Ansicht" items={[['overview', 'Überblick'], ['year', 'Jahr']]} value={mode} onChange={setMode} />
           <Group label="Referenzindex" items={cfg.refs} value={ref} onChange={setRef} />
+          <Group label="Hover-Info" items={[['bar', 'Info-Leiste'], ['float', 'Schwebend']]} value={tip} onChange={setTip} />
           {mode === 'overview' && <Group label="Zeitraum" items={RANGES} value={range} onChange={setRange} />}
         </div>
       </div>
@@ -173,8 +175,8 @@ export function SignalView({ data, cfg }) {
       </section>
 
       {mode === 'overview'
-        ? <PriceChart strip={overview} overlays={overlays} mode="week" />
-        : <PriceChart strip={yearStrip} overlays={overlays} mode="day" kind={ohlcOk ? kind : 'line'} scale="linear" ticks="month" />}
+        ? <PriceChart strip={overview} overlays={overlays} mode="week" tip={tip} />
+        : <PriceChart strip={yearStrip} overlays={overlays} mode="day" kind={ohlcOk ? kind : 'line'} scale="linear" ticks="month" tip={tip} />}
       {mode === 'year' && stats && <YearPanel year={yr} stats={stats} signals={signals} />}
       {results.map(({ o, res }) => res.table && <ResultTable key={o.id} t={res.table} />)}
     </main>

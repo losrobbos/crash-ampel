@@ -98,3 +98,9 @@ th.grp{text-align:center;border-bottom:1px solid var(--ink);color:var(--ink)}
 .yearstats div{border-left:3px solid var(--line);padding-left:10px}
 .yearstats dt{font-size:.82rem;color:var(--mute)}
 .yearstats dd{margin:2px 0 0;font-weight:600}
+
+.infobar{min-height:4em;padding:6px 10px;margin-bottom:6px;background:var(--card);border:1px solid var(--line);border-radius:6px;font-size:.88rem;line-height:1.45;overflow:hidden}
+.infobar small,.infobar .mute{color:var(--mute)}
+.infobar .events{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:2px}
+.infobar .dot{width:10px;height:10px;margin-right:5px;vertical-align:-1px}
+@media (max-width:600px){.infobar{min-height:6.4em}}

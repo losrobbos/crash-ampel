@@ -5,6 +5,7 @@ import { MON, dfmt, fnum, weekKey } from './utils.js';
 // Gemeinsamer Chart-Kern: Indexverlauf (Linie oder Kerzen, log oder linear), optional Ampelleiste (band) und Overlays aus src/overlays/
 // strip: [{ d, p, o?, h?, l?, c? }] je Woche oder Tag (p = Schlusskurs); overlays: [{ id, label, markers, spans, panel }] (Ergebnis von overlay.compute)
 // mode: 'week' (Marker/Panels werden wochenweise zugeordnet) oder 'day' (tagesgenau); kind: 'line' | 'candles'; scale: 'log' | 'linear'; ticks: 'year' | 'month'
+// tip: 'float' (schwebendes Fenster, immer seitlich der Hover-Position) oder 'bar' (feste Info-Leiste über dem Chart, verdeckt nichts; Indikatorwerte stehen im Titel ihres Panels)
 const W = 900, H = 260, TOP = 8, BAND_Y = 214, BAND_H = 26, GRID_BOTTOM = BAND_Y + BAND_H, PANEL_H = 96;
 const INK = '#1b2430';
 const gapDays = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5;
@@ -79,11 +80,12 @@ function Panel({ p, g, h, handlers }) {
     return segs;
   };
   const cx = h != null ? g.x(h) : 0, hv = h != null ? p.vals[h] : null;
-  let lx = 6 + p.label.length * 6.4 + 16; // Legende der zusätzlichen Linien hinter dem Titel
+  const title = hv != null ? `${p.label}: ${fnum(hv, p.decimals ?? 1)}` : p.label;
+  let lx = 6 + title.length * 6.4 + 16; // Legende der zusätzlichen Linien hinter dem Titel
   return (
     <svg viewBox={`0 0 ${W} ${PANEL_H}`} className="chart panel" role="img" aria-label={`${p.label}: Verlauf mit Schwellenlinie`} {...handlers}>
-      <text x="6" y="12" fontSize="12" fill="#5a6676">{p.label}</text>
-      {extra.map((e, k) => { const x0 = lx; lx += (e.label.length + 2) * 6.4 + 12; return <text key={k} x={x0} y="12" fontSize="12" fill={e.color || INK}>— {e.label}</text>; })}
+      <text x="6" y="12" fontSize="12" fill="#5a6676">{title}</text>
+      {extra.map((e, k) => { const ev = h != null ? e.vals[h] : null, t = `— ${e.label}${ev != null ? `: ${fnum(ev, p.decimals ?? 1)}` : ''}`, x0 = lx; lx += t.length * 6.4 + 12; return <text key={k} x={x0} y="12" fontSize="12" fill={e.color || INK}>{t}</text>; })}
       {lines.map((l, k) => (
         <g key={k}>
           <line x1="0" x2={W} y1={y(l.v)} y2={y(l.v)} stroke={l.color || INK} strokeDasharray="4 3" strokeWidth="1.2" />
@@ -103,7 +105,7 @@ function Panel({ p, g, h, handlers }) {
   );
 }
 
-export default function PriceChart({ strip, band = false, overlays = [], mode = 'week', kind = 'line', scale = 'log', ticks = 'year' }) {
+export default function PriceChart({ strip, band = false, overlays = [], mode = 'week', kind = 'line', scale = 'log', ticks = 'year', tip = 'float' }) {
   const P = strip.length, [h, setH] = useState(null);
   const bottom = band ? 204 : 236;
   const cand = kind === 'candles' && strip.every((s) => s.o != null && s.h != null && s.l != null);
@@ -148,8 +150,29 @@ export default function PriceChart({ strip, band = false, overlays = [], mode = 
   const s = h != null ? strip[h] : null, cx = s ? g.x(h) : 0;
   const hits = s ? shapes.markers.filter((m) => m.i === h) : [], inSpans = s ? shapes.spans.filter((sp) => h >= sp.i0 && h <= sp.i1) : [];
   const prev = s && h > 0 ? strip[h - 1].p : null, nf = (v) => v.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+  const chg = prev ? ` (${(s.p / prev - 1 >= 0 ? '+' : '') + fnum((s.p / prev - 1) * 100, 2)} %)` : '';
   return (
     <div className="chartwrap">
+      {tip === 'bar' && (
+        <div className="infobar" role="status">
+          {s ? (
+            <>
+              <div>
+                <b>{dfmt(s.d)}</b> <small>{mode === 'day' ? 'Handelstag' : 'Wochenschluss'}</small> · {mode === 'day' && s.o != null
+                  ? `Eröffnung ${nf(s.o)} · Hoch ${nf(s.h)} · Tief ${nf(s.l)} · Schluss ${nf(s.p)}${chg}`
+                  : `Index ${s.p.toLocaleString('de-DE', { maximumFractionDigits: 0 })}`}
+                {band && <> · {s.c != null ? <><i className="dot" style={{ background: COLORS[s.c] }} /> {LABEL[s.c]}</> : 'keine Ampel (zu wenig Daten)'}</>}
+              </div>
+              {(inSpans.length > 0 || hits.length > 0) && (
+                <div className="events">
+                  {inSpans.map((sp, k) => <span key={`s${k}`}><i className="dot" style={{ background: sp.color || '#c8402f' }} />{sp.short || sp.title}</span>)}
+                  {hits.map((m, k) => <span key={k}><i className="dot" style={{ background: m.color || '#c8402f' }} />{m.title}</span>)}
+                </div>
+              )}
+            </>
+          ) : <div className="mute">Mit der Maus über den Chart fahren oder die Pfeiltasten benutzen, dann erscheinen hier die Details. Indikatorwerte stehen im Titel des jeweiligen Fensters.</div>}
+        </div>
+      )}
       <svg viewBox={`0 0 ${W} ${H}`} className="chart" tabIndex={0} role="img"
         aria-label={`${mode === 'day' ? 'Tageschart' : 'Indexverlauf'}${band ? ' mit Ampelfarbe je Woche' : ''}${shapes.markers.length ? ` und ${shapes.markers.length} Markierungen` : ''}. Pfeiltasten wählen ${mode === 'day' ? 'den Tag' : 'die Woche'}, Umschalt+Pfeil springt ${mode === 'day' ? 20 : 13} ${mode === 'day' ? 'Tage' : 'Wochen'}.`}
         {...pointer} onKeyDown={key} onFocus={() => h == null && setH(P - 1)} onBlur={() => setH(null)}>
@@ -173,11 +196,11 @@ export default function PriceChart({ strip, band = false, overlays = [], mode = 
         )}
       </svg>
       {shapes.panels.map((p) => <Panel key={p.id} p={p} g={g} h={h} handlers={pointer} />)}
-      {s && (
-        <div className="tip" role="status" style={{ left: `${(cx / W) * 100}%`, transform: `translateX(${cx < W * 0.15 ? '0' : cx > W * 0.85 ? '-100%' : '-50%'})` }}>
+      {s && tip !== 'bar' && (
+        <div className="tip" role="status" style={{ left: `${(cx / W) * 100}%`, transform: cx < W / 2 ? 'translateX(14px)' : 'translateX(calc(-100% - 14px))' }}>
           <b>{dfmt(s.d)}</b> <small>{mode === 'day' ? 'Handelstag' : 'Wochenschluss'}</small>
           {mode === 'day' && s.o != null
-            ? <><span>Eröffnung {nf(s.o)} · Hoch {nf(s.h)} · Tief {nf(s.l)}</span><span>Schluss {nf(s.p)}{prev ? ` (${(s.p / prev - 1 >= 0 ? '+' : '') + fnum((s.p / prev - 1) * 100, 2)} %)` : ''}</span></>
+            ? <><span>Eröffnung {nf(s.o)} · Hoch {nf(s.h)} · Tief {nf(s.l)}</span><span>Schluss {nf(s.p)}{chg}</span></>
             : <span>Index {s.p.toLocaleString('de-DE', { maximumFractionDigits: 0 })}</span>}
           {band && <span>{s.c != null ? <><i className="dot" style={{ background: COLORS[s.c] }} /> {LABEL[s.c]}</> : 'keine Ampel (zu wenig Daten)'}</span>}
           {shapes.panels.map((p) => (
