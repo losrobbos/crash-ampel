@@ -46,10 +46,11 @@ function useShapes(strip, overlays, mode) {
       if (byDay.has(d)) return byDay.get(d);
       return d < strip[0].d || d > strip[P - 1].d ? undefined : last(d); // Nicht-Handelstag: letzter Handelstag davor
     };
-    const mapSeries = (series, agg) => {
-      if (mode === 'day') { // vorwärts füllen, höchstens 5 Tage
-        const out = []; let j = -1;
-        for (const s of strip) { while (j + 1 < series.length && series[j + 1][0] <= s.d) j++; out.push(j >= 0 && gapDays(series[j][0], s.d) <= 5 ? series[j][1] : null); }
+    // hold: so viele Tage wird der letzte Wert weitergeführt (Tagesansicht: 5, Monatsreihen z. B. 45); ohne hold zeigt die Wochenansicht je Woche Maximum/Letzten
+    const mapSeries = (series, agg, hold) => {
+      if (mode === 'day' || hold) {
+        const out = []; let j = -1, h = hold ?? 5;
+        for (const s of strip) { while (j + 1 < series.length && series[j + 1][0] <= s.d) j++; out.push(j >= 0 && gapDays(series[j][0], s.d) <= h ? series[j][1] : null); }
         return out;
       }
       const byW = new Map();
@@ -60,35 +61,42 @@ function useShapes(strip, overlays, mode) {
     for (const o of overlays) {
       for (const m of o.markers || []) { const i = idxOf(m.d); if (i != null) markers.push({ ...m, i, oid: o.id }); }
       for (const s of o.spans || []) { const i0 = first(s.from), i1 = last(s.to); if (i0 <= i1) spans.push({ ...s, i0, i1 }); }
-      if (o.panel) panels.push({ ...o.panel, id: o.id, vals: mapSeries(o.panel.series, o.panel.agg) });
+      if (o.panel) panels.push({ ...o.panel, id: o.id, vals: mapSeries(o.panel.series, o.panel.agg, o.panel.hold), extra: (o.panel.extra || []).map((e) => ({ ...e, vals: mapSeries(e.series, e.agg, e.hold ?? o.panel.hold) })) });
     }
     return { markers, spans, panels };
   }, [strip, overlays, mode]);
 }
 
 function Panel({ p, g, h, handlers }) {
-  const vs = p.vals.filter((v) => v != null), lines = p.lines || [];
+  const extra = p.extra || [], vs = [...p.vals, ...extra.flatMap((e) => e.vals)].filter((v) => v != null), lines = p.lines || [];
   const dmin = Math.min(...vs, ...lines.map((l) => l.v)), dmax = Math.max(...vs, ...lines.map((l) => l.v)), pad = (dmax - dmin) * 0.05;
   const lo = p.min ?? dmin - pad, hi = p.min != null ? dmax * 1.05 || 1 : dmax + pad;
   const T = 18, B = PANEL_H - 8, y = (v) => T + (1 - (v - lo) / (hi - lo || 1)) * (B - T);
-  const segs = []; let cur = [];
-  p.vals.forEach((v, i) => { if (v == null) { if (cur.length) segs.push(cur); cur = []; } else cur.push(`${g.x(i).toFixed(1)},${y(v).toFixed(1)}`); });
-  if (cur.length) segs.push(cur);
+  const segsOf = (vals) => {
+    const segs = []; let cur = [];
+    vals.forEach((v, i) => { if (v == null) { if (cur.length) segs.push(cur); cur = []; } else cur.push(`${g.x(i).toFixed(1)},${y(v).toFixed(1)}`); });
+    if (cur.length) segs.push(cur);
+    return segs;
+  };
   const cx = h != null ? g.x(h) : 0, hv = h != null ? p.vals[h] : null;
+  let lx = 6 + p.label.length * 6.4 + 16; // Legende der zusätzlichen Linien hinter dem Titel
   return (
     <svg viewBox={`0 0 ${W} ${PANEL_H}`} className="chart panel" role="img" aria-label={`${p.label}: Verlauf mit Schwellenlinie`} {...handlers}>
       <text x="6" y="12" fontSize="12" fill="#5a6676">{p.label}</text>
+      {extra.map((e, k) => { const x0 = lx; lx += (e.label.length + 2) * 6.4 + 12; return <text key={k} x={x0} y="12" fontSize="12" fill={e.color || INK}>— {e.label}</text>; })}
       {lines.map((l, k) => (
         <g key={k}>
           <line x1="0" x2={W} y1={y(l.v)} y2={y(l.v)} stroke={l.color || INK} strokeDasharray="4 3" strokeWidth="1.2" />
           <text x={W - 6} y={y(l.v) - 4} fontSize="12" fill={l.color || INK} textAnchor="end">{l.label}</text>
         </g>
       ))}
-      {segs.map((s, k) => <polyline key={k} points={s.join(' ')} fill="none" stroke={p.color || INK} strokeWidth="1.3" />)}
+      {segsOf(p.vals).map((s, k) => <polyline key={k} points={s.join(' ')} fill="none" stroke={p.color || INK} strokeWidth="1.3" />)}
+      {extra.map((e, j) => segsOf(e.vals).map((s, k) => <polyline key={`${j}-${k}`} points={s.join(' ')} fill="none" stroke={e.color || INK} strokeWidth="1.3" strokeDasharray={e.dash} />))}
       {h != null && (
         <g pointerEvents="none">
           <line x1={cx} x2={cx} y1={T - 6} y2={B} stroke={INK} strokeWidth="1" strokeDasharray="4 3" />
           {hv != null && <circle cx={cx} cy={y(hv)} r="3.5" fill="#fff" stroke={INK} strokeWidth="2" />}
+          {extra.map((e, k) => e.vals[h] != null && <circle key={k} cx={cx} cy={y(e.vals[h])} r="3.5" fill="#fff" stroke={e.color || INK} strokeWidth="2" />)}
         </g>
       )}
     </svg>
@@ -150,6 +158,8 @@ export default function PriceChart({ strip, band = false, overlays = [], mode = 
         {shapes.markers.map((m, k) => (
           m.kind === 'ring'
             ? <circle key={k} cx={g.x(m.i)} cy={g.y(g.lp[m.i])} r="10" fill="none" stroke={m.color || '#c8402f'} strokeWidth="2.5"><title>{m.title}</title></circle>
+            : m.kind === 'up' || m.kind === 'down'
+              ? <polygon key={k} points={m.kind === 'up' ? `${g.x(m.i)},${g.y(g.lp[m.i]) - 8} ${g.x(m.i) + 7},${g.y(g.lp[m.i]) + 5} ${g.x(m.i) - 7},${g.y(g.lp[m.i]) + 5}` : `${g.x(m.i)},${g.y(g.lp[m.i]) + 8} ${g.x(m.i) + 7},${g.y(g.lp[m.i]) - 5} ${g.x(m.i) - 7},${g.y(g.lp[m.i]) - 5}`} fill={m.color || '#a15c07'} stroke="#fff" strokeWidth="1.2"><title>{m.title}</title></polygon>
             : m.kind === 'diamond'
               ? <polygon key={k} points={`${g.x(m.i)},${g.y(g.lp[m.i]) - 7} ${g.x(m.i) + 7},${g.y(g.lp[m.i])} ${g.x(m.i)},${g.y(g.lp[m.i]) + 7} ${g.x(m.i) - 7},${g.y(g.lp[m.i])}`} fill={m.hollow ? '#fff' : m.color || '#1d5fa8'} stroke={m.color || '#1d5fa8'} strokeWidth="2"><title>{m.title}</title></polygon>
               : <circle key={k} cx={g.x(m.i)} cy={g.y(g.lp[m.i])} r="4" fill={m.color || '#c8402f'} stroke="#fff" strokeWidth="1.2"><title>{m.title}</title></circle>
@@ -170,7 +180,12 @@ export default function PriceChart({ strip, band = false, overlays = [], mode = 
             ? <><span>Eröffnung {nf(s.o)} · Hoch {nf(s.h)} · Tief {nf(s.l)}</span><span>Schluss {nf(s.p)}{prev ? ` (${(s.p / prev - 1 >= 0 ? '+' : '') + fnum((s.p / prev - 1) * 100, 2)} %)` : ''}</span></>
             : <span>Index {s.p.toLocaleString('de-DE', { maximumFractionDigits: 0 })}</span>}
           {band && <span>{s.c != null ? <><i className="dot" style={{ background: COLORS[s.c] }} /> {LABEL[s.c]}</> : 'keine Ampel (zu wenig Daten)'}</span>}
-          {shapes.panels.map((p) => p.vals[h] != null && <span key={p.id}>{p.label}: {fnum(p.vals[h], p.decimals ?? 1)}</span>)}
+          {shapes.panels.map((p) => (
+            <span key={p.id}>
+              {p.vals[h] != null && <>{p.label}: {fnum(p.vals[h], p.decimals ?? 1)}</>}
+              {p.extra.map((e, k) => e.vals[h] != null && <span key={k}>{e.label}: {fnum(e.vals[h], p.decimals ?? 1)}</span>)}
+            </span>
+          ))}
           {inSpans.map((sp, k) => <span key={`s${k}`}>{sp.short || sp.title}</span>)}
           {hits.map((m, k) => <span key={k}>{m.title}</span>)}
         </div>

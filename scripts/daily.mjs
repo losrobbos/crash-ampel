@@ -10,7 +10,7 @@ import { fredRaw, get } from './lib.mjs';
 
 const SEED_DIR = process.env.DAILY_SEED_DIR || 'data/seed';
 const INDEX = { SPX: { sym: '^GSPC', from: '1970-01-01' }, NDX: { sym: '^NDX', from: '1985-01-01' } };
-const DAILY_SERIES = ['VIXCLS', 'T10Y3M', 'USREC']; // FRED-Reihen (VIX und Zinsabstand täglich, NBER-Rezessionen monatlich): klein und stabil, werden bei jedem Lauf komplett geholt
+const DAILY_SERIES = ['VIXCLS', 'T10Y3M', 'USREC', 'CPIAUCNS', 'CPILFENS']; // FRED-Reihen (VIX und Zinsabstand täglich, NBER-Rezessionen und Verbraucherpreise [Gesamt und Kern, nicht saisonbereinigt] monatlich): klein und stabil, werden bei jedem Lauf komplett geholt
 const OVERLAP_DAYS = 14;  // so viele Tage vor dem letzten Seed-Tag wird erneut geladen (korrigiert vorläufige Werte)
 const MAX_DIFF = 0.01;    // weicht ein Schlusskurs im Überlappungsfenster um mehr als 1 % vom Seed ab, wird nicht eingemischt
 const sleep = (ms) => (process.env.DAILY_TEST ? Promise.resolve() : new Promise((r) => setTimeout(r, ms)));
@@ -109,6 +109,17 @@ export async function seed({ force = false, now = new Date() } = {}) {
   console.log('\nFertig. Seed bitte prüfen und einchecken: git add data/seed && git commit');
 }
 
+// Leitzins-Ziel: DFEDTAR (festes Ziel, bis 15.12.2008) und DFEDTARU (Obergrenze der Zielspanne, ab 16.12.2008), zusammengefügt
+// und auf die Änderungstage verdichtet: [[Datum, Zielwert ab diesem Tag], ...]. FRED fügt beide Reihen bewusst nicht selbst zusammen.
+export function combineTarget(old, upper) {
+  const rows = [...old.filter(([d]) => d <= '2008-12-15'), ...upper.filter(([d]) => d >= '2008-12-16')].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const out = []; let prev = null;
+  for (const [d, v] of rows) if (v !== prev) { out.push([d, v]); prev = v; }
+  return out;
+}
+// Effektiver Leitzins (DFF) kommt 7 Tage die Woche; nur Wochentage behalten spart etwa ein Drittel Platz
+export const weekdaysOnly = (rows) => rows.filter(([d]) => { const w = new Date(d + 'T00:00:00Z').getUTCDay(); return w > 0 && w < 6; });
+
 // --- Normaler Lauf: Seed laden, kurzes Fenster nachladen, einmischen
 export async function fetchDaily({ now = new Date() } = {}) {
   const out = { source: 'Yahoo Finance (OHLC), FRED (Reihen)', index: {}, series: {} };
@@ -125,7 +136,10 @@ export async function fetchDaily({ now = new Date() } = {}) {
     out.index[k] = { symbol: cfg.sym, rows: c.rows.length, first: c.rows[0][0], last: c.rows.at(-1)[0], ohlcFrom: c.ohlcFrom, stale, staleReason, warnings: c.warnings.length, ...encode(c.rows) };
     console.log(`${k}: ${c.rows.length} Tage bis ${c.rows.at(-1)[0]}${stale ? ' (nur Seed!)' : ''}`);
   }
-  for (const id of DAILY_SERIES) { out.series[id] = await fredRaw(id); console.log('FRED täglich', id, out.series[id].length); }
+  for (const id of DAILY_SERIES) { out.series[id] = await fredRaw(id); console.log('FRED', id, out.series[id].length); }
+  out.series.DFF = weekdaysOnly(await fredRaw('DFF'));
+  out.series.FEDTARGET = combineTarget(await fredRaw('DFEDTAR'), await fredRaw('DFEDTARU'));
+  console.log('FRED DFF', out.series.DFF.length, '| Leitzins-Ziel (Änderungstage)', out.series.FEDTARGET.length);
   return out;
 }
 
