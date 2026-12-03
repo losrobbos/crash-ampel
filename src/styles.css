@@ -104,3 +104,29 @@ th.grp{text-align:center;border-bottom:1px solid var(--ink);color:var(--ink)}
 .infobar .events{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:2px}
 .infobar .dot{width:10px;height:10px;margin-right:5px;vertical-align:-1px}
 @media (max-width:600px){.infobar{min-height:6.4em}}
+
+html{scrollbar-gutter:stable}
+.viewbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-height:44px;margin:0 0 10px}
+.viewbar .sel{display:flex;align-items:center;gap:8px;font-weight:600}
+.viewbar select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.viewbar select:focus-visible{outline:3px solid #1d5fa8;outline-offset:2px}
+button.nav{border-radius:6px;min-width:2.4em;margin-left:0}
+.badge{margin-left:auto;padding:3px 10px;border:1px solid #a15c07;border-radius:12px;color:#7a4505;font-size:.85rem}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:0 0 12px}
+.chipgroup{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.chipgroup .gl{font-size:.8rem;color:var(--mute)}
+.chipwrap{position:relative;display:inline-flex}
+.chipwrap button{margin-left:0;font-size:.9rem;line-height:1.3;border:2px solid var(--line);background:var(--card)}
+.chipwrap button.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:16px 0 0 16px}
+.chipwrap button.gear{padding:4px 9px;border-radius:0 16px 16px 0;border-left-width:0}
+.chipwrap button.chip .dot{width:10px;height:10px}
+.chipwrap button.chip[aria-pressed=true]{border-color:var(--c);background:#fff;background:color-mix(in srgb,var(--c) 13%,#fff);color:var(--ink)}
+.chipwrap button.chip[aria-pressed=true]+button.gear{border-color:var(--c);border-left-width:0}
+.chipwrap button.gear[aria-expanded=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chipwrap button:disabled{opacity:.5;cursor:not-allowed}
+.popover{position:absolute;top:calc(100% + 6px);left:0;z-index:30;width:min(340px,calc(100vw - 32px));max-height:min(70vh,520px);overflow:auto;background:var(--card);border:1px solid var(--ink);border-radius:8px;padding:12px 14px;box-shadow:0 8px 24px rgba(27,36,48,.18)}
+.popover.right{left:auto;right:0}
+.popover .phead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.popover button.x{border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin-left:0}
+.popover .params{margin-top:10px}
+.popover .warn{color:#7a4505}

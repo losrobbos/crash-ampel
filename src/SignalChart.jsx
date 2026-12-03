@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PriceChart from './chart/PriceChart.jsx';
 import { OVERLAYS } from './overlays/index.js';
 import { dayStrip, decodeBars, dfmt, fnum, pct, weeklyBars, yearStats } from './chart/utils.js';
@@ -56,6 +56,25 @@ function ResultTable({ t }) {
   );
 }
 
+// Einstellungsfenster eines Indikators: schwebt unter seinem Chip und belegt keinen Platz im Seitenlayout
+function Popover({ o, value, setParam, reset, miss, onClose, right }) {
+  const ref = useRef(null);
+  useEffect(() => { const r = ref.current; (r.querySelector('input') || r.querySelector('button'))?.focus(); }, []);
+  return (
+    <div className={`popover${right ? ' right' : ''}`} role="dialog" aria-label={`Einstellungen: ${o.label}`} ref={ref}>
+      <div className="phead"><b>{o.label}</b><button className="x" aria-label="Schließen" onClick={onClose}>✕</button></div>
+      <p className="sub">{o.about}</p>
+      {miss.length > 0 && <p className="sub warn">Daten fehlen ({miss.join(', ')}). Bitte <code>npm run fetch</code> ausführen.</p>}
+      {o.params.length > 0 && !miss.length && (
+        <div className="params">
+          {o.params.map((q) => <Param key={q.key} q={q} value={value[q.key]} onChange={(v) => setParam(q.key, v)} />)}
+          <button onClick={reset}>Zurücksetzen</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Kennzahlen des gewählten Jahres und die Signale darin
 function YearPanel({ year, stats, signals }) {
   const items = [
@@ -92,6 +111,17 @@ export function SignalView({ data, cfg }) {
   const [on, setOn] = useState(() => Object.fromEntries(OVERLAYS.map((o) => [o.id, saved.on && o.id in saved.on ? !!saved.on[o.id] : !!o.defaultOn])));
   const [params, setParams] = useState(() => Object.fromEntries(OVERLAYS.map((o) => [o.id, valid(o, saved.params && saved.params[o.id])])));
   useEffect(() => save({ ref, mode, range, year, kind, tip, on, params }), [ref, mode, range, year, kind, tip, on, params]);
+  const [open, setOpen] = useState(null); // { id, right } des geöffneten Einstellungsfensters
+  const gearRefs = useRef({});
+  const closeOpen = (back = true) => { const id = open && open.id; setOpen(null); if (back && id) gearRefs.current[id]?.focus(); };
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') { setOpen(null); gearRefs.current[open.id]?.focus(); } };
+    const onDown = (e) => { if (!e.target.closest('.popover, .gear')) setOpen(null); };
+    document.addEventListener('keydown', onKey); document.addEventListener('pointerdown', onDown);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown); };
+  }, [open]);
+  const toggleOpen = (o, e) => (open && open.id === o.id ? closeOpen(false) : setOpen({ id: o.id, right: e.currentTarget.getBoundingClientRect().left > window.innerWidth / 2 }));
 
   const idx = data.index[ref];
   const bars = useMemo(() => decodeBars(idx), [idx]);
@@ -134,38 +164,37 @@ export function SignalView({ data, cfg }) {
           <Group label="Ansicht" items={[['overview', 'Überblick'], ['year', 'Jahr']]} value={mode} onChange={setMode} />
           <Group label="Referenzindex" items={cfg.refs} value={ref} onChange={setRef} />
           <Group label="Hover-Info" items={[['bar', 'Info-Leiste'], ['float', 'Schwebend']]} value={tip} onChange={setTip} />
-          {mode === 'overview' && <Group label="Zeitraum" items={RANGES} value={range} onChange={setRange} />}
         </div>
       </div>
-      {mode === 'year' && (
-        <div className="yearbar">
-          <button onClick={() => setYear(years[yi - 1])} disabled={yi <= 0} aria-label="Vorjahr">‹</button>
-          <label className="sel">Jahr <select value={yr} onChange={(e) => setYear(+e.target.value)}>{[...years].reverse().map((y) => <option key={y} value={y}>{y}</option>)}</select></label>
-          <button onClick={() => setYear(years[yi + 1])} disabled={yi >= years.length - 1} aria-label="Folgejahr">›</button>
-          <Group label="Darstellung" items={[['candles', 'Kerzen'], ['line', 'Linie']]} value={ohlcOk ? kind : 'line'} onChange={setKind} />
-        </div>
-      )}
-      {idx.stale && <p className="msg" role="status">Tagesdaten nur bis {dfmt(idx.last)} ({idx.staleReason}).</p>}
+      <div className="viewbar">
+        {mode === 'overview'
+          ? <Group label="Zeitraum" items={RANGES} value={range} onChange={setRange} />
+          : (
+            <>
+              <button className="nav" onClick={() => setYear(years[yi - 1])} disabled={yi <= 0} aria-label="Vorjahr">‹</button>
+              <label className="sel">Jahr <select value={yr} onChange={(e) => setYear(+e.target.value)}>{[...years].reverse().map((y) => <option key={y} value={y}>{y}</option>)}</select></label>
+              <button className="nav" onClick={() => setYear(years[yi + 1])} disabled={yi >= years.length - 1} aria-label="Folgejahr">›</button>
+              <Group label="Darstellung" items={[['candles', 'Kerzen'], ['line', 'Linie']]} value={ohlcOk ? kind : 'line'} onChange={setKind} />
+            </>
+          )}
+        {idx.stale && <span className="badge" role="status" title={idx.staleReason}>Tagesdaten nur bis {dfmt(idx.last)}</span>}
+      </div>
 
-      <section aria-label="Indikatoren wählen" className="overlays">
+      <section aria-label="Indikatoren" className="chips">
         {groups.map((gr) => (
-          <div key={gr} className="ogroup">
-            <h2>{gr}</h2>
+          <div key={gr} className="chipgroup" role="group" aria-label={gr}>
+            <span className="gl">{gr}</span>
             {OVERLAYS.filter((o) => o.group === gr).map((o) => {
-              const miss = missing(o);
+              const miss = missing(o), isOn = !!on[o.id] && !miss.length;
               return (
-                <div key={o.id} className="overlay">
-                  <label className="toggle">
-                    <input type="checkbox" checked={!!on[o.id] && !miss.length} disabled={miss.length > 0} onChange={(e) => setOn({ ...on, [o.id]: e.target.checked })} />
-                    <i className="dot" style={{ background: o.color }} /> {o.label}
-                  </label>
-                  <p className="sub">{o.about}</p>
-                  {miss.length > 0 && <p className="sub">Daten fehlen ({miss.join(', ')}). Bitte <code>npm run fetch</code> ausführen.</p>}
-                  {on[o.id] && !miss.length && o.params.length > 0 && (
-                    <div className="params">
-                      {o.params.map((q) => <Param key={q.key} q={q} value={params[o.id][q.key]} onChange={(v) => setParams({ ...params, [o.id]: { ...params[o.id], [q.key]: v } })} />)}
-                      <button onClick={() => setParams({ ...params, [o.id]: defaults(o) })}>Zurücksetzen</button>
-                    </div>
+                <div key={o.id} className="chipwrap" style={{ '--c': o.color }}>
+                  <button className="chip" aria-pressed={isOn} disabled={miss.length > 0} title={miss.length ? `Daten fehlen (${miss.join(', ')})` : o.about} onClick={() => setOn({ ...on, [o.id]: !on[o.id] })}>
+                    <i className="dot" style={{ background: o.color }} />{o.label}
+                  </button>
+                  <button className="gear" ref={(el) => { gearRefs.current[o.id] = el; }} aria-label={`Einstellungen: ${o.label}`} aria-haspopup="dialog" aria-expanded={!!open && open.id === o.id} onClick={(e) => toggleOpen(o, e)}>⚙</button>
+                  {open && open.id === o.id && (
+                    <Popover o={o} miss={miss} right={open.right} value={params[o.id]} onClose={() => closeOpen(true)}
+                      setParam={(k, v) => setParams({ ...params, [o.id]: { ...params[o.id], [k]: v } })} reset={() => setParams({ ...params, [o.id]: defaults(o) })} />
                   )}
                 </div>
               );
