@@ -133,11 +133,12 @@ export function SignalView({ data }) {
   const yr = years.includes(year) ? year : years[years.length - 1];
 
   const missing = (o) => o.needs.filter((n) => !data.series[n]);
-  const active = OVERLAYS.filter((o) => on[o.id] && !missing(o).length);
+  const avail = OVERLAYS.filter((o) => !o.refs || o.refs.includes(ref)); // Overlays mit refs gibt es nur für diese Kurse (z. B. COMEX-Margins nur bei Gold)
+  const active = avail.filter((o) => on[o.id] && !missing(o).length);
   const results = useMemo(
     () => active.map((o) => ({ o, res: o.compute({ series: data.series, px: closes, bars }, params[o.id]) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, bars, closes, on, params],
+    [data, ref, bars, closes, on, params],
   );
   const overlays = useMemo(() => results.map(({ o, res }) => ({ id: o.id, label: o.label, ...res })), [results]);
 
@@ -157,7 +158,7 @@ export function SignalView({ data }) {
     [results, yr],
   );
   const ohlcOk = !idx.ohlcFrom || idx.ohlcFrom <= `${yr}-01-01`;
-  const groups = [...new Set(OVERLAYS.map((o) => o.group))];
+  const groups = [...new Set(avail.map((o) => o.group))];
   const yi = years.indexOf(yr);
   return (
     <main>
@@ -187,7 +188,7 @@ export function SignalView({ data }) {
         {groups.map((gr) => (
           <div key={gr} className="chipgroup" role="group" aria-label={gr}>
             <span className="gl">{gr}</span>
-            {OVERLAYS.filter((o) => o.group === gr).map((o) => {
+            {avail.filter((o) => o.group === gr).map((o) => {
               const miss = missing(o), isOn = !!on[o.id] && !miss.length;
               return (
                 <div key={o.id} className="chipwrap" style={{ '--c': o.color }}>

@@ -114,6 +114,8 @@ Danach die Seeds prüfen und einchecken (`git add data/seed && git commit`), den
 - Weicht ein Schlusskurs im Überlappungsfenster um mehr als 1 % vom Seed ab, werden die neuen Daten nicht übernommen. Die Seite nutzt dann nur den Seed und zeigt den Hinweis „Tagesdaten nur bis …“; im Terminal erscheint `WARNUNG … nur Seed … verwendet`.
 - Hoch/Tief werden bei Bedarf so korrigiert, dass sie Eröffnung und Schluss einschließen. Lücken über 10 Tage und Tagesbewegungen über 12 % werden als Hinweis gemeldet.
 
+**COMEX-Margins (nur bei Gold):** Das Overlay „COMEX-Margins“ markiert Erhöhungen (▲) und Senkungen (▼) der CME-Sicherheitsleistung für den Gold-Future am Tag der Bekanntgabe. Ein Ring zeigt eine Erhöhungsserie (Standard: mindestens 2 Erhöhungen in 30 Handelstagen). Die Daten stehen in `data/comex/gc-margins.json` und werden **von Hand gepflegt**. Die Datei umfasst nur ausgewählte Episoden (2008, 2011, 2013, 2020, 2026) mit Quelle und Sicherheitsgrad je Eintrag. Die CME blockt automatische Abrufe ihrer Mitteilungen, deshalb gibt es noch keinen automatischen Abgleich. Neue Änderungen trägst du als weiteren Eintrag in `events` ein und führst danach `npm run fetch` aus. Overlays lassen sich generell mit `refs: ['GOLD']` auf bestimmte Kurse beschränken (siehe `src/overlays/index.js`).
+
 **Einstellungen** stehen oben in `scripts/daily.mjs`: `INDEX` (Symbole und Startdaten), `DAILY_SERIES` (FRED-Reihen), `OVERLAP_DAYS` und `MAX_DIFF`. Mit der Umgebungsvariable `DAILY_SEED_DIR` lässt sich ein anderer Seed-Ordner verwenden.
 
 ## Fehlersuche

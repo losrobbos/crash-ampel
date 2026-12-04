@@ -12,6 +12,7 @@ const SEED_DIR = process.env.DAILY_SEED_DIR || 'data/seed';
 // Gold: Yahoo liefert für den Future GC=F erst ab 29.08.2000 Tageswerte; ein früheres Startdatum beantwortet Yahoo mit Fehler 400
 const INDEX = { SPX: { sym: '^GSPC', from: '1970-01-01' }, NDX: { sym: '^NDX', from: '1985-01-01' }, GOLD: { sym: 'GC=F', from: '2000-08-01' } };
 const DAILY_SERIES = ['VIXCLS', 'T10Y3M', 'USREC', 'CPIAUCNS', 'CPILFENS']; // FRED-Reihen (VIX und Zinsabstand täglich, NBER-Rezessionen und Verbraucherpreise [Gesamt und Kern, nicht saisonbereinigt] monatlich): klein und stabil, werden bei jedem Lauf komplett geholt
+const MARGIN_FILE = 'data/comex/gc-margins.json'; // von Hand gepflegte COMEX-Margin-Änderungen für Gold (siehe Datei)
 const OVERLAP_DAYS = 14;  // so viele Tage vor dem letzten Seed-Tag wird erneut geladen (korrigiert vorläufige Werte)
 const MAX_DIFF = 0.01;    // weicht ein Schlusskurs im Überlappungsfenster um mehr als 1 % vom Seed ab, wird nicht eingemischt
 const sleep = (ms) => (process.env.DAILY_TEST ? Promise.resolve() : new Promise((r) => setTimeout(r, ms)));
@@ -142,6 +143,11 @@ export async function fetchDaily({ now = new Date() } = {}) {
   out.series.DFF = weekdaysOnly(await fredRaw('DFF'));
   out.series.FEDTARGET = combineTarget(await fredRaw('DFEDTAR'), await fredRaw('DFEDTARU'));
   console.log('FRED DFF', out.series.DFF.length, '| Leitzins-Ziel (Änderungstage)', out.series.FEDTARGET.length);
+  // Keine FRED-Reihe, sondern Ereignisse ({ d, eff, kind, unit, from, to, ... }); fehlt die Datei, ist das Overlay gesperrt
+  if (existsSync(MARGIN_FILE)) {
+    out.series.COMEX_GC_MARGIN = JSON.parse(readFileSync(MARGIN_FILE, 'utf8')).events.sort((a, b) => (a.d < b.d ? -1 : 1));
+    console.log('COMEX Gold-Margins (Ereignisse)', out.series.COMEX_GC_MARGIN.length);
+  } else console.warn(`WARNUNG: ${MARGIN_FILE} fehlt, COMEX-Margin-Overlay nicht verfügbar`);
   return out;
 }
 

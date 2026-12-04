@@ -4,7 +4,8 @@
 // {
 //   id, label, group, order, defaultOn, color,      // Anzeige und Reihenfolge
 //   about,                                          // Kurzbeschreibung (ein Satz)
-//   needs: ['VIXCLS_MAX'],                          // Datenreihen in data-aktien.json, ohne sie ist das Overlay gesperrt
+//   needs: ['VIXCLS_MAX'],                          // Datenreihen in data-daily.json, ohne sie ist das Overlay gesperrt
+//   refs?: ['GOLD'],                                // optional: nur bei diesen Kursen der Signal-Seite sichtbar (ohne refs: bei allen)
 //   params: [{ key, label, min, max, step, def, presets? }, { key, label, type: 'bool', def }],
 //   compute({ series, px }, params) -> {
 //     markers?: [{ d, kind: 'ring' | 'dot', color?, title }],       // Marker an einer Woche (Datum d, ISO)
