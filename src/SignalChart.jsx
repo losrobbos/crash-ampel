@@ -106,14 +106,14 @@ export function SignalView({ data }) {
   const refs = REFS.filter(([k]) => data.index[k]);
   const [saved] = useState(load);
   const [ref, setRef] = useState(refs.some(([k]) => k === saved.ref) ? saved.ref : refs[0][0]);
-  const [mode, setMode] = useState(saved.mode === 'year' ? 'year' : 'overview');
+  const [mode, setMode] = useState('overview'); // startet immer im Überblick (wird bewusst nicht gespeichert)
   const [range, setRange] = useState(RANGES.some(([k]) => k === saved.range) ? saved.range : 20);
   const [year, setYear] = useState(Number.isFinite(saved.year) ? saved.year : null);
   const [kind, setKind] = useState(saved.kind === 'line' ? 'line' : 'candles');
   const [tip, setTip] = useState(saved.tip === 'float' ? 'float' : 'bar');
   const [on, setOn] = useState(() => Object.fromEntries(OVERLAYS.map((o) => [o.id, saved.on && o.id in saved.on ? !!saved.on[o.id] : !!o.defaultOn])));
   const [params, setParams] = useState(() => Object.fromEntries(OVERLAYS.map((o) => [o.id, valid(o, saved.params && saved.params[o.id])])));
-  useEffect(() => save({ ref, mode, range, year, kind, tip, on, params }), [ref, mode, range, year, kind, tip, on, params]);
+  useEffect(() => save({ ref, range, year, kind, tip, on, params }), [ref, range, year, kind, tip, on, params]);
   const [open, setOpen] = useState(null); // { id, right } des geöffneten Einstellungsfensters
   const gearRefs = useRef({});
   const closeOpen = (back = true) => { const id = open && open.id; setOpen(null); if (back && id) gearRefs.current[id]?.focus(); };
@@ -174,9 +174,9 @@ export function SignalView({ data }) {
           ? <Group label="Zeitraum" items={RANGES} value={range} onChange={setRange} />
           : (
             <>
-              <button className="nav" onClick={() => setYear(years[yi - 1])} disabled={yi <= 0} aria-label="Vorjahr">‹</button>
+              <button className="step" onClick={() => setYear(years[yi - 1])} disabled={yi <= 0} aria-label="Vorjahr">‹</button>
               <label className="sel">Jahr <select value={yr} onChange={(e) => setYear(+e.target.value)}>{[...years].reverse().map((y) => <option key={y} value={y}>{y}</option>)}</select></label>
-              <button className="nav" onClick={() => setYear(years[yi + 1])} disabled={yi >= years.length - 1} aria-label="Folgejahr">›</button>
+              <button className="step" onClick={() => setYear(years[yi + 1])} disabled={yi >= years.length - 1} aria-label="Folgejahr">›</button>
               <Group label="Darstellung" items={[['candles', 'Kerzen'], ['line', 'Linie']]} value={ohlcOk ? kind : 'line'} onChange={setKind} />
             </>
           )}

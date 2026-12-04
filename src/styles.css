@@ -89,11 +89,6 @@ summary:focus-visible{outline:3px solid #1d5fa8;outline-offset:2px}
 .tablewrap{overflow-x:auto}
 .tablewrap table{min-width:720px}
 th.grp{text-align:center;border-bottom:1px solid var(--ink);color:var(--ink)}
-.yearbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px}
-.yearbar .sel{display:flex;align-items:center;gap:8px;font-weight:600}
-.yearbar select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
-.yearbar select:focus-visible{outline:3px solid #1d5fa8;outline-offset:2px}
-.yearbar>button{border-radius:6px;min-width:2.4em;margin-left:0}
 .yearstats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 18px;margin:14px 0}
 .yearstats div{border-left:3px solid var(--line);padding-left:10px}
 .yearstats dt{font-size:.82rem;color:var(--mute)}
@@ -110,7 +105,7 @@ html{scrollbar-gutter:stable}
 .viewbar .sel{display:flex;align-items:center;gap:8px;font-weight:600}
 .viewbar select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
 .viewbar select:focus-visible{outline:3px solid #1d5fa8;outline-offset:2px}
-button.nav{border-radius:6px;min-width:2.4em;margin-left:0}
+button.step{border-radius:6px;min-width:2.2em;margin:0;padding:4px 10px;font-size:1.4rem;line-height:1.25}
 .badge{margin-left:auto;padding:3px 10px;border:1px solid #a15c07;border-radius:12px;color:#7a4505;font-size:.85rem}
 .chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:0 0 12px}
 .chipgroup{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
