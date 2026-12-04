@@ -105,7 +105,8 @@ function Panel({ p, g, h, handlers }) {
   );
 }
 
-export default function PriceChart({ strip, band = false, overlays = [], mode = 'week', kind = 'line', scale = 'log', ticks = 'year', tip = 'float' }) {
+// onPick(punkt): optionaler Klick auf einen Punkt (Enter/Leertaste bei Tastaturbedienung); marked: ISO-Datum, das dauerhaft markiert bleibt (z. B. der gewählte Rückblick-Tag)
+export default function PriceChart({ strip, band = false, overlays = [], mode = 'week', kind = 'line', scale = 'log', ticks = 'year', tip = 'float', onPick, marked }) {
   const P = strip.length, [h, setH] = useState(null);
   const bottom = band ? 204 : 236;
   const cand = kind === 'candles' && strip.every((s) => s.o != null && s.h != null && s.l != null);
@@ -135,18 +136,23 @@ export default function PriceChart({ strip, band = false, overlays = [], mode = 
   useEffect(() => setH(null), [strip]);
 
   const clamp = (n) => Math.max(0, Math.min(P - 1, n));
-  const pick = (e) => {
+  const idxOf = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
-    setH(clamp(Math.round(((e.clientX - r.left) / r.width) * Math.max(P - 1, 1))));
+    return clamp(Math.round(((e.clientX - r.left) / r.width) * Math.max(P - 1, 1)));
   };
+  const pick = (e) => setH(idxOf(e));
+  const click = (e) => { if (onPick) onPick(strip[idxOf(e)]); };
   const key = (e) => {
     const step = e.shiftKey ? (mode === 'day' ? 20 : 13) : 1; let n = h ?? P - 1;
     if (e.key === 'ArrowLeft') n -= step; else if (e.key === 'ArrowRight') n += step;
-    else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = P - 1; else return;
+    else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = P - 1;
+    else if (onPick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onPick(strip[n]); return; } else return;
     e.preventDefault(); setH(clamp(n));
   };
   const pointer = { onPointerMove: pick, onPointerDown: pick, onPointerLeave: (e) => e.pointerType === 'mouse' && setH(null) };
 
+  let mi = -1; // gewählter Rückblick-Tag: letzter Punkt mit Datum <= marked (nur wenn im sichtbaren Ausschnitt)
+  if (marked && P && marked >= strip[0].d) { let lo = 0, hi = P; while (lo < hi) { const m = (lo + hi) >> 1; if (strip[m].d <= marked) lo = m + 1; else hi = m; } mi = lo - 1; if (mi === P - 1 && marked > strip[P - 1].d && gapDays(strip[P - 1].d, marked) > 7) mi = -1; }
   const s = h != null ? strip[h] : null, cx = s ? g.x(h) : 0;
   const hits = s ? shapes.markers.filter((m) => m.i === h) : [], inSpans = s ? shapes.spans.filter((sp) => h >= sp.i0 && h <= sp.i1) : [];
   const prev = s && h > 0 ? strip[h - 1].p : null, nf = (v) => v.toLocaleString('de-DE', { maximumFractionDigits: 2 });
@@ -173,9 +179,9 @@ export default function PriceChart({ strip, band = false, overlays = [], mode = 
           ) : <div className="mute">Mit der Maus über den Chart fahren oder die Pfeiltasten benutzen, dann erscheinen hier die Details. Indikatorwerte stehen im Titel des jeweiligen Fensters.</div>}
         </div>
       )}
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart" tabIndex={0} role="img"
-        aria-label={`${mode === 'day' ? 'Tageschart' : 'Indexverlauf'}${band ? ' mit Ampelfarbe je Woche' : ''}${shapes.markers.length ? ` und ${shapes.markers.length} Markierungen` : ''}. Pfeiltasten wählen ${mode === 'day' ? 'den Tag' : 'die Woche'}, Umschalt+Pfeil springt ${mode === 'day' ? 20 : 13} ${mode === 'day' ? 'Tage' : 'Wochen'}.`}
-        {...pointer} onKeyDown={key} onFocus={() => h == null && setH(P - 1)} onBlur={() => setH(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} className={onPick ? 'chart clickable' : 'chart'} tabIndex={0} role="img"
+        aria-label={`${mode === 'day' ? 'Tageschart' : 'Indexverlauf'}${band ? ' mit Ampelfarbe je Woche' : ''}${shapes.markers.length ? ` und ${shapes.markers.length} Markierungen` : ''}. Pfeiltasten wählen ${mode === 'day' ? 'den Tag' : 'die Woche'}, Umschalt+Pfeil springt ${mode === 'day' ? 20 : 13} ${mode === 'day' ? 'Tage' : 'Wochen'}.${onPick ? ' Klick oder Eingabetaste zeigt den Ampel-Stand dieses Datums.' : ''}`}
+        {...pointer} onClick={click} onKeyDown={key} onFocus={() => setH((c) => (c == null ? P - 1 : c))} onBlur={() => setH(null)}>
         {shapes.spans.map((sp, k) => <rect key={k} x={g.x(sp.i0) - g.cw / 2} y={TOP} width={g.x(sp.i1) - g.x(sp.i0) + g.cw} height={bottom - TOP} fill={sp.color || '#c8402f'} opacity={sp.opacity ?? 0.14}><title>{sp.title}</title></rect>)}
         <Layer strip={strip} g={g} band={band} cand={cand} />
         {shapes.markers.map((m, k) => (
@@ -187,6 +193,13 @@ export default function PriceChart({ strip, band = false, overlays = [], mode = 
               ? <polygon key={k} points={`${g.x(m.i)},${g.y(g.lp[m.i]) - 7} ${g.x(m.i) + 7},${g.y(g.lp[m.i])} ${g.x(m.i)},${g.y(g.lp[m.i]) + 7} ${g.x(m.i) - 7},${g.y(g.lp[m.i])}`} fill={m.hollow ? '#fff' : m.color || '#1d5fa8'} stroke={m.color || '#1d5fa8'} strokeWidth="2"><title>{m.title}</title></polygon>
               : <circle key={k} cx={g.x(m.i)} cy={g.y(g.lp[m.i])} r="4" fill={m.color || '#c8402f'} stroke="#fff" strokeWidth="1.2"><title>{m.title}</title></circle>
         ))}
+        {mi >= 0 && (
+          <g pointerEvents="none">
+            <line x1={g.x(mi)} x2={g.x(mi)} y1={TOP} y2={band ? GRID_BOTTOM : bottom} stroke="#1d5fa8" strokeWidth="2.5" />
+            <polygon points={`${g.x(mi) - 6},${TOP} ${g.x(mi) + 6},${TOP} ${g.x(mi)},${TOP + 9}`} fill="#1d5fa8" />
+            {band && <rect x={g.x(mi) - Math.max(g.cw, 4) / 2} y={BAND_Y - 2} width={Math.max(g.cw, 4)} height={BAND_H + 4} fill="none" stroke="#1d5fa8" strokeWidth="2.5" />}
+          </g>
+        )}
         {s && (
           <g pointerEvents="none">
             <line x1={cx} x2={cx} y1={TOP} y2={band ? GRID_BOTTOM : bottom} stroke={INK} strokeWidth="1" strokeDasharray="4 3" />
@@ -211,6 +224,7 @@ export default function PriceChart({ strip, band = false, overlays = [], mode = 
           ))}
           {inSpans.map((sp, k) => <span key={`s${k}`}>{sp.short || sp.title}</span>)}
           {hits.map((m, k) => <span key={k}>{m.title}</span>)}
+          {onPick && s.c != null && <small>Klick: Ampel-Stand dieses Tages ansehen</small>}
         </div>
       )}
     </div>

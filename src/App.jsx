@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { COLORS, LABEL, fredUrl, evaluate, backtest } from './engine.js';
+import { idxAt } from './chart/utils.js';
 import PriceChart from './chart/PriceChart.jsx';
 
 const fmt = (x, d = 2) => x.toFixed(d).replace('.', ',');
@@ -133,11 +134,17 @@ function Group({ label, items, value, onChange }) {
 }
 
 export default function AmpelPage({ cfg }) {
-  const [data, setData] = useState(null), [err, setErr] = useState(false), [ref, setRef] = useState(cfg.refs[0][0]), [range, setRange] = useState(20);
+  const [data, setData] = useState(null), [err, setErr] = useState(false), [ref, setRef] = useState(cfg.refs[0][0]), [range, setRange] = useState(20), [asOf, setAsOf] = useState(null); // asOf: gewählter Rückblick-Tag (ISO) oder null = aktueller Stand
   useEffect(() => {
     fetch(import.meta.env.BASE_URL + cfg.dataFile).then((r) => { if (!r.ok) throw 0; return r.json(); }).then(setData).catch(() => setErr(true));
   }, [cfg.dataFile]);
-  const now = useMemo(() => data && evaluate(cfg, data.series, data.updated.slice(0, 10)), [data, cfg]);
+  const today = data ? data.updated.slice(0, 10) : null;
+  const live = useMemo(() => data && evaluate(cfg, data.series, today), [data, cfg, today]);
+  // Rückblick: dieselbe Auswertung wie im Backtest, nur für den gewählten Tag; Reihen werden auf diesen Tag gekürzt (Datenbasis, Verlauf)
+  const past = useMemo(() => (data && asOf ? evaluate(cfg, data.series, asOf) : null), [data, cfg, asOf]);
+  const series = useMemo(() => (data && asOf ? Object.fromEntries(Object.entries(data.series).map(([k, v]) => [k, v.slice(0, idxAt(v, asOf) + 1)])) : data && data.series), [data, asOf]);
+  const now = asOf && past ? past : live;
+  const pick = (pt) => { if (pt && pt.c != null) setAsOf(bt && pt.d === bt.strip.at(-1).d ? null : pt.d); }; // Klick auf den letzten Punkt = aktueller Stand
   const bt = useMemo(() => data && backtest(cfg, data.prices[ref], data.series), [data, ref, cfg]);
   const view = useMemo(() => {
     if (!bt || !range) return bt && bt.strip;
@@ -149,7 +156,7 @@ export default function AmpelPage({ cfg }) {
   const scoreRows = now ? now.rows.filter((r) => !r.i.info) : [], infoRows = now ? now.rows.filter((r) => r.i.info) : [];
 
   if (err) return <main><p className="msg">Noch keine Daten. Lokal <code>npm run fetch</code> ausführen (erzeugt <code>public/{cfg.dataFile}</code>) und neu laden.</p></main>;
-  if (data && !now) return <main><p className="msg">Die geladenen Daten sind veraltet oder unvollständig. Bitte <code>npm run fetch</code> erneut ausführen.</p></main>;
+  if (data && !live) return <main><p className="msg">Die geladenen Daten sind veraltet oder unvollständig. Bitte <code>npm run fetch</code> erneut ausführen.</p></main>;
   if (!data) return <main><p className="msg">Lade Daten …</p></main>;
 
   const card = ({ i, v, trend, lv, date }) => {
@@ -162,7 +169,7 @@ export default function AmpelPage({ cfg }) {
               <p className="val">{fmt(v)}<small>{i.unit}</small></p>
               <p className="sub">{Math.abs(trend) < eps ? '→ stabil' : worse > 0 ? '↗ Belastung steigt' : '↘ Belastung sinkt'} (4 Wochen) · Stand {date}</p>
               <details><summary><Icon n="sliders" />Schwellenwerte</summary><Scale i={i} v={v} /></details>
-              <details><summary><Icon n="table" />Datenbasis</summary><Basis i={i} series={data.series} /></details>
+              <details><summary><Icon n="table" />Datenbasis</summary><Basis i={i} series={series} /></details>
               <a href={i.link ? i.link[1] : fredUrl(i.fred || i.id)} target="_blank" rel="noreferrer"><Icon n="link" />{i.link ? i.link[0] : 'Datenreihe bei FRED'}</a>
             </article>
           );
@@ -170,11 +177,22 @@ export default function AmpelPage({ cfg }) {
 
   return (
     <main>
+      {asOf && (
+        <div className="asof" role="status">
+          <span className="when">Rückblick: <b>{dfmt(asOf)}</b></span>
+          <span className="now"><i className="dot" style={{ background: COLORS[now.overall] }} /> {cfg.verdicts[now.overall]} · Score {fmt(now.score)}</span>
+          <span className="mini-dots" aria-label="Einzelne Indikatoren">{now.rows.map((r) => <i key={r.i.id} className={`dot${r.i.info ? ' info' : ''}`} style={{ background: COLORS[r.lv] }} title={`${r.i.name}: ${LABEL[r.lv]}${r.i.info ? ' (nur Info)' : ''}`} />)}</span>
+          <span className="acts">
+            <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Indikatoren ansehen ↑</button>
+            <button className="primary" onClick={() => setAsOf(null)}>Zurück zum aktuellen Stand</button>
+          </span>
+        </div>
+      )}
       <header>
         <Light c={now.overall} />
         <div>
           <h1>{cfg.verdicts[now.overall]}</h1>
-          <p>Gewichteter Score {fmt(now.score)} von 2,00 · Datenstand {data.updated.slice(0, 10)}</p>
+          <p>Gewichteter Score {fmt(now.score)} von 2,00 · {asOf ? <>Rückblick auf den {dfmt(asOf)}</> : <>Datenstand {today}</>}</p>
         </div>
       </header>
 
@@ -196,7 +214,8 @@ export default function AmpelPage({ cfg }) {
             <Group label="Zeitraum" items={RANGES} value={range} onChange={setRange} />
           </div>
         </div>
-        <PriceChart strip={view} band />
+        <p className="sub">Tipp: Auf einen Punkt im Chart klicken, um oben die Ampel und alle Indikatoren zu diesem Datum zu sehen.</p>
+        <PriceChart strip={view} band onPick={pick} marked={asOf} />
         <table>
           <caption>Auswertung über den gesamten Zeitraum (unabhängig vom Chart-Ausschnitt)</caption>
           <thead><tr><th>Ampel</th><th>Wochen</th><th>Ø Ertrag 26 Wo.</th><th>Ø Tiefpunkt 26 Wo.</th><th>Anteil mit ≥ 10 % Rückgang</th></tr></thead>

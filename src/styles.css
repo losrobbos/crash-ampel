@@ -130,3 +130,14 @@ button.nav{border-radius:6px;min-width:2.4em;margin-left:0}
 .popover button.x{border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin-left:0}
 .popover .params{margin-top:10px}
 .popover .warn{color:#7a4505}
+
+.chart.clickable{cursor:pointer}
+.asof{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:-16px 0 20px;padding:10px 14px;background:#e7f0fa;border:1px solid #1d5fa8;border-radius:8px;box-shadow:0 4px 14px rgba(27,36,48,.12)}
+.asof .now{font-weight:600}
+.asof .mini-dots{display:inline-flex;gap:5px}
+.asof .mini-dots .dot{width:11px;height:11px}
+.asof .mini-dots .dot.info{opacity:.55}
+.asof .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.asof .acts button{border-radius:6px;margin-left:0;font-size:.9rem;padding:5px 12px}
+.asof .acts button.primary{background:#1d5fa8;border-color:#1d5fa8;color:#fff}
+@media(max-width:560px){.asof .acts{margin-left:0}}
