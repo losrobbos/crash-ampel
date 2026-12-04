@@ -106,7 +106,7 @@ function Panel({ p, g, h, handlers }) {
 }
 
 // onPick(punkt): optionaler Klick auf einen Punkt (Enter/Leertaste bei Tastaturbedienung); marked: ISO-Datum, das dauerhaft markiert bleibt (z. B. der gewählte Rückblick-Tag)
-export default function PriceChart({ strip, band = false, overlays = [], mode = 'week', kind = 'line', scale = 'log', ticks = 'year', tip = 'float', onPick, marked }) {
+export default function PriceChart({ strip, band = false, overlays = [], mode = 'week', kind = 'line', scale = 'log', ticks = 'year', tip = 'float', priceLabel = 'Index', onPick, marked }) {
   const P = strip.length, [h, setH] = useState(null);
   const bottom = band ? 204 : 236;
   const cand = kind === 'candles' && strip.every((s) => s.o != null && s.h != null && s.l != null);
@@ -166,7 +166,7 @@ export default function PriceChart({ strip, band = false, overlays = [], mode = 
               <div>
                 <b>{dfmt(s.d)}</b> <small>{mode === 'day' ? 'Handelstag' : 'Wochenschluss'}</small> · {mode === 'day' && s.o != null
                   ? `Eröffnung ${nf(s.o)} · Hoch ${nf(s.h)} · Tief ${nf(s.l)} · Schluss ${nf(s.p)}${chg}`
-                  : `Index ${s.p.toLocaleString('de-DE', { maximumFractionDigits: 0 })}`}
+                  : `${priceLabel} ${s.p.toLocaleString('de-DE', { maximumFractionDigits: 0 })}`}
                 {band && <> · {s.c != null ? <><i className="dot" style={{ background: COLORS[s.c] }} /> {LABEL[s.c]}</> : 'keine Ampel (zu wenig Daten)'}</>}
               </div>
               {(inSpans.length > 0 || hits.length > 0) && (
@@ -214,7 +214,7 @@ export default function PriceChart({ strip, band = false, overlays = [], mode = 
           <b>{dfmt(s.d)}</b> <small>{mode === 'day' ? 'Handelstag' : 'Wochenschluss'}</small>
           {mode === 'day' && s.o != null
             ? <><span>Eröffnung {nf(s.o)} · Hoch {nf(s.h)} · Tief {nf(s.l)}</span><span>Schluss {nf(s.p)}{chg}</span></>
-            : <span>Index {s.p.toLocaleString('de-DE', { maximumFractionDigits: 0 })}</span>}
+            : <span>{priceLabel} {s.p.toLocaleString('de-DE', { maximumFractionDigits: 0 })}</span>}
           {band && <span>{s.c != null ? <><i className="dot" style={{ background: COLORS[s.c] }} /> {LABEL[s.c]}</> : 'keine Ampel (zu wenig Daten)'}</span>}
           {shapes.panels.map((p) => (
             <span key={p.id}>

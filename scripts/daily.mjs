@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { fredRaw, get } from './lib.mjs';
 
 const SEED_DIR = process.env.DAILY_SEED_DIR || 'data/seed';
-const INDEX = { SPX: { sym: '^GSPC', from: '1970-01-01' }, NDX: { sym: '^NDX', from: '1985-01-01' } };
+// Gold: Yahoo liefert für den Future GC=F erst ab 29.08.2000 Tageswerte; ein früheres Startdatum beantwortet Yahoo mit Fehler 400
+const INDEX = { SPX: { sym: '^GSPC', from: '1970-01-01' }, NDX: { sym: '^NDX', from: '1985-01-01' }, GOLD: { sym: 'GC=F', from: '2000-08-01' } };
 const DAILY_SERIES = ['VIXCLS', 'T10Y3M', 'USREC', 'CPIAUCNS', 'CPILFENS']; // FRED-Reihen (VIX und Zinsabstand täglich, NBER-Rezessionen und Verbraucherpreise [Gesamt und Kern, nicht saisonbereinigt] monatlich): klein und stabil, werden bei jedem Lauf komplett geholt
 const OVERLAP_DAYS = 14;  // so viele Tage vor dem letzten Seed-Tag wird erneut geladen (korrigiert vorläufige Werte)
 const MAX_DIFF = 0.01;    // weicht ein Schlusskurs im Überlappungsfenster um mehr als 1 % vom Seed ab, wird nicht eingemischt
@@ -124,7 +125,7 @@ export const weekdaysOnly = (rows) => rows.filter(([d]) => { const w = new Date(
 export async function fetchDaily({ now = new Date() } = {}) {
   const out = { source: 'Yahoo Finance (OHLC), FRED (Reihen)', index: {}, series: {} };
   for (const [k, cfg] of Object.entries(INDEX)) {
-    if (!existsSync(seedFile(k))) throw new Error(`Seed fehlt (${seedFile(k)}). Einmalig ausführen: npm run daily:seed`);
+    if (!existsSync(seedFile(k))) { console.warn(`WARNUNG ${k}: Seed fehlt (${seedFile(k)}), wird übersprungen. Einmalig ausführen: npm run daily:seed`); continue; }
     const s = JSON.parse(readFileSync(seedFile(k), 'utf8')), base = decode(s);
     let rows = base, stale = false, staleReason = null;
     try {
@@ -136,6 +137,7 @@ export async function fetchDaily({ now = new Date() } = {}) {
     out.index[k] = { symbol: cfg.sym, rows: c.rows.length, first: c.rows[0][0], last: c.rows.at(-1)[0], ohlcFrom: c.ohlcFrom, stale, staleReason, warnings: c.warnings.length, ...encode(c.rows) };
     console.log(`${k}: ${c.rows.length} Tage bis ${c.rows.at(-1)[0]}${stale ? ' (nur Seed!)' : ''}`);
   }
+  if (!Object.keys(out.index).length) throw new Error('Kein Seed vorhanden. Einmalig ausführen: npm run daily:seed');
   for (const id of DAILY_SERIES) { out.series[id] = await fredRaw(id); console.log('FRED', id, out.series[id].length); }
   out.series.DFF = weekdaysOnly(await fredRaw('DFF'));
   out.series.FEDTARGET = combineTarget(await fredRaw('DFEDTAR'), await fredRaw('DFEDTARU'));

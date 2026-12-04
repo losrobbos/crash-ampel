@@ -89,12 +89,15 @@ Nach Änderungen im Dev-Modus (`npm run dev`) aktualisiert sich die Seite sofort
 
 ## Tagesdaten (Signal-Seite)
 
-Die Signal-Seite zeigt S&P 500 und NASDAQ 100 als Tageskurse (Eröffnung, Hoch, Tief, Schluss) mit einblendbaren Overlays wie VIX-Spitzen, Zinsinversion, Rezessionen, Leitzins und Inflation. Sie liest `public/data-daily.json`, das `scripts/daily.mjs` erzeugt.
+Die Signal-Seite zeigt S&P 500, NASDAQ 100 und Gold als Tageskurse (Eröffnung, Hoch, Tief, Schluss) mit einblendbaren Overlays wie VIX-Spitzen, Zinsinversion, Rezessionen, Leitzins und Inflation. Sie liest `public/data-daily.json`, das `scripts/daily.mjs` erzeugt.
 
-**Prinzip: Seed plus Nachladen.** Die lange Kurshistorie (S&P 500 ab 1970, NASDAQ 100 ab 1985) wird nur einmal geladen und als Seed im Repository abgelegt:
+**Prinzip: Seed plus Nachladen.** Die lange Kurshistorie (S&P 500 ab 1970, NASDAQ 100 ab 1985, Gold-Future `GC=F` ab August 2000, früher liefert Yahoo nichts) wird nur einmal geladen und als Seed im Repository abgelegt:
 
 - `data/seed/spx-daily.json`
 - `data/seed/ndx-daily.json`
+- `data/seed/gold-daily.json`
+
+Fehlt ein Seed, wird dieser Kurs übersprungen (Warnung im Terminal); die übrigen werden trotzdem geschrieben. Gold gibt es nur auf der Signal-Seite, die Ampel und ihr Backtest bleiben bei S&P 500 und NASDAQ 100.
 
 Bei jedem `npm run fetch` lädt das Skript dann nur die Tage seit dem letzten Seed-Tag (plus 14 Tage Überlappung zur Korrektur vorläufiger Werte) und mischt sie ein. Die FRED-Reihen (VIX, Zinsabstand, Rezessionen, Verbraucherpreise, Leitzins) sind klein und werden jedes Mal komplett geholt.
 

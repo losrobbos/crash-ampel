@@ -3,6 +3,8 @@ import PriceChart from './chart/PriceChart.jsx';
 import { OVERLAYS } from './overlays/index.js';
 import { dayStrip, decodeBars, dfmt, fnum, pct, weeklyBars, yearStats } from './chart/utils.js';
 
+// Wählbare Kurse der Signal-Seite (eigene Liste, die Ampel-Seite nutzt cfg.refs mit Wochendaten); angezeigt werden nur Kurse, die in data-daily.json stehen
+const REFS = [['SPX', 'S&P 500', 'Index'], ['NDX', 'NASDAQ 100', 'Index'], ['GOLD', 'Gold', 'Kurs']];
 const RANGES = [[0, 'Alles'], [30, '30 J.'], [20, '20 J.'], [10, '10 J.'], [5, '5 J.']];
 const KEY = 'crash-ampel:signale:v2';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -100,9 +102,10 @@ function YearPanel({ year, stats, signals }) {
 }
 
 // Reine Darstellung (ohne Laden), damit sie sich auch ohne Netzwerk testen lässt
-export function SignalView({ data, cfg }) {
+export function SignalView({ data }) {
+  const refs = REFS.filter(([k]) => data.index[k]);
   const [saved] = useState(load);
-  const [ref, setRef] = useState(cfg.refs.some(([k]) => k === saved.ref && data.index[k]) ? saved.ref : cfg.refs[0][0]);
+  const [ref, setRef] = useState(refs.some(([k]) => k === saved.ref) ? saved.ref : refs[0][0]);
   const [mode, setMode] = useState(saved.mode === 'year' ? 'year' : 'overview');
   const [range, setRange] = useState(RANGES.some(([k]) => k === saved.range) ? saved.range : 20);
   const [year, setYear] = useState(Number.isFinite(saved.year) ? saved.year : null);
@@ -123,7 +126,7 @@ export function SignalView({ data, cfg }) {
   }, [open]);
   const toggleOpen = (o, e) => (open && open.id === o.id ? closeOpen(false) : setOpen({ id: o.id, right: e.currentTarget.getBoundingClientRect().left > window.innerWidth / 2 }));
 
-  const idx = data.index[ref];
+  const idx = data.index[ref], label = refs.find(([k]) => k === ref)[2];
   const bars = useMemo(() => decodeBars(idx), [idx]);
   const closes = useMemo(() => bars.map((b) => [b[0], b[4]]), [bars]);
   const years = useMemo(() => [...new Set(bars.map((b) => +b[0].slice(0, 4)))], [bars]);
@@ -162,7 +165,7 @@ export function SignalView({ data, cfg }) {
         <h1 className="h1s">Signale im Chart</h1>
         <div className="groups">
           <Group label="Ansicht" items={[['overview', 'Überblick'], ['year', 'Jahr']]} value={mode} onChange={setMode} />
-          <Group label="Referenzindex" items={cfg.refs} value={ref} onChange={setRef} />
+          <Group label="Kurs" items={refs} value={ref} onChange={setRef} />
           <Group label="Hover-Info" items={[['bar', 'Info-Leiste'], ['float', 'Schwebend']]} value={tip} onChange={setTip} />
         </div>
       </div>
@@ -204,20 +207,20 @@ export function SignalView({ data, cfg }) {
       </section>
 
       {mode === 'overview'
-        ? <PriceChart strip={overview} overlays={overlays} mode="week" tip={tip} />
-        : <PriceChart strip={yearStrip} overlays={overlays} mode="day" kind={ohlcOk ? kind : 'line'} scale="linear" ticks="month" tip={tip} />}
+        ? <PriceChart strip={overview} overlays={overlays} mode="week" tip={tip} priceLabel={label} />
+        : <PriceChart strip={yearStrip} overlays={overlays} mode="day" kind={ohlcOk ? kind : 'line'} scale="linear" ticks="month" tip={tip} priceLabel={label} />}
       {mode === 'year' && stats && <YearPanel year={yr} stats={stats} signals={signals} />}
       {results.map(({ o, res }) => res.table && <ResultTable key={o.id} t={res.table} />)}
     </main>
   );
 }
 
-export default function SignalPage({ cfg }) {
+export default function SignalPage() {
   const [data, setData] = useState(null), [err, setErr] = useState(false);
   useEffect(() => {
     fetch(import.meta.env.BASE_URL + 'data-daily.json').then((r) => { if (!r.ok) throw 0; return r.json(); }).then(setData).catch(() => setErr(true));
   }, []);
   if (err) return <main><p className="msg">Noch keine Tagesdaten. Lokal einmalig <code>npm run daily:seed</code>, danach <code>npm run fetch</code> ausführen (erzeugt <code>public/data-daily.json</code>) und neu laden.</p></main>;
   if (!data) return <main><p className="msg">Lade Daten …</p></main>;
-  return <SignalView data={data} cfg={cfg} />;
+  return <SignalView data={data} />;
 }

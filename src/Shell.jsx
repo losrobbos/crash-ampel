@@ -28,7 +28,7 @@ export default function Shell() {
         <a href="#/signale" aria-current={cur(r.signale)}>Signale</a>
         <a href={href(r.id, true)} aria-current={cur(r.guide)}>Anleitung</a>
       </nav>
-      {r.signale ? <SignalPage cfg={cfg} /> : r.guide ? <Guide key={cfg.id} cfg={cfg} /> : <AmpelPage key={cfg.id} cfg={cfg} />}
+      {r.signale ? <SignalPage /> : r.guide ? <Guide key={cfg.id} cfg={cfg} /> : <AmpelPage key={cfg.id} cfg={cfg} />}
     </>
   );
 }
