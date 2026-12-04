@@ -154,6 +154,7 @@ export default function AmpelPage({ cfg }) {
     return bt.strip.filter((s) => s.d >= iso);
   }, [bt, range]);
 
+  const lvs = now ? Object.fromEntries(now.rows.map((r) => [r.i.id, r.lv])) : {}, alertOn = !!(cfg.alert && now && cfg.alert.when(lvs)); // Sonderhinweis, gilt auch im Rückblick
   const scoreRows = now ? now.rows.filter((r) => !r.i.info) : [], infoRows = now ? now.rows.filter((r) => r.i.info) : [];
 
   if (err) return <main><p className="msg">Noch keine Daten. Lokal <code>npm run fetch</code> ausführen (erzeugt <code>public/{cfg.dataFile}</code>) und neu laden.</p></main>;
@@ -196,6 +197,13 @@ export default function AmpelPage({ cfg }) {
           <p>Gewichteter Score {fmt(now.score)} von 2,00 · {asOf ? <>Rückblick auf den {dfmt(asOf)}</> : <>Datenstand {today}</>}</p>
         </div>
       </header>
+
+      {alertOn && (
+        <aside className="alert" role="note">
+          <b>{cfg.alert.title}</b>
+          <p>{cfg.alert.text(lvs)}</p>
+        </aside>
+      )}
 
       <section className="cards">{scoreRows.map(card)}</section>
 

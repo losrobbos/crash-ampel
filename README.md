@@ -1,6 +1,6 @@
 # Crash-Ampel
 
-Frühwarn-Ampel aus NFCI, St.-Louis-Stressindex, Erstanträgen Arbeitslosenhilfe, HY-Spread und VIX (Zinskurve und Rezessionswahrscheinlichkeit werden nur informativ angezeigt). Backtest gegen S&P 500 und NASDAQ 100.
+Frühwarn-Ampel aus NFCI, St.-Louis-Stressindex, Erstanträgen Arbeitslosenhilfe, HY-Spread und VIX (Zinskurve, Rezessionswahrscheinlichkeit, Nachrichten-Unsicherheit und VIX-Zeitstruktur werden nur informativ angezeigt; bei stark erhöhter Nachrichten-Unsicherheit erscheint der Hinweis „Bedrohungslage erhöht“). Backtest gegen S&P 500 und NASDAQ 100.
 
     npm install
     npm run fetch   # lädt FRED- und Yahoo-Daten nach public/data-aktien.json

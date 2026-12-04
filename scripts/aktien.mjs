@@ -12,6 +12,29 @@ const rel = (rows) => {
 };
 // REL-END
 
+// SENT-BEGIN
+// Nachrichten-Unsicherheit (EPU, Zeitungen) und VIX-Zeitstruktur: reine Info-Indikatoren, kein Teil des Scores
+const EPU_SHORT = 14, EPU_LONG = 182; // Tage: Kurzfenster (aktueller Schnitt) und Langfenster (Median als "normales" Niveau)
+const shiftDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const lastLE = (rows, d) => { let lo = 0, hi = rows.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (rows[m][0] <= d) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
+const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+// Je Woche: Ø der letzten 14 Tage des täglichen EPU geteilt durch den Median der letzten 182 Tage (1,0 = normal, 2,0 = doppelt so hoch wie üblich)
+export function epuRel(raw) {
+  const out = [];
+  for (const [d] of weekly(raw)) {
+    const hi = lastLE(raw, d) + 1, long = raw.slice(lastLE(raw, shiftDays(d, -EPU_LONG)) + 1, hi), short = raw.slice(lastLE(raw, shiftDays(d, -EPU_SHORT)) + 1, hi);
+    if (long.length < 100 || !short.length) continue;
+    out.push([d, +(short.reduce((s, [, v]) => s + v, 0) / short.length / median(long.map(([, v]) => v))).toFixed(2)]);
+  }
+  return out;
+}
+// VIX geteilt durch VIX3M (Schlusskurse am selben Tag). Über 1 = kurzfristige Angst höher als dreimonatige (Inversion)
+export function vixTs(vix, vix3m) {
+  const m = new Map(vix);
+  return weekly(vix3m.filter(([d]) => m.has(d)).map(([d, v]) => [d, +(m.get(d) / v).toFixed(3)]));
+}
+// SENT-END
+
 // REC-BEGIN
 // Rezessionswahrscheinlichkeit (NY Fed): Probit auf dem Spread 10J minus 3M, Parameter laut NY Fed (Schätzung 1959-2009)
 const A = -0.5333, B = -0.633;
@@ -34,15 +57,18 @@ export function recProb(raw, weeks) {
 
 export async function fetchAktien() {
   const series = {}, prices = {};
-  let spreadRaw;
+  let spreadRaw, vixRaw;
   await Promise.all([
     // VIX: Wochenschluss für die Ampel, Wochenhoch der Tagesschlusskurse für die Signale im Chart (Spitzen mitten in der Woche)
-    (async () => { const raw = await fredRaw('VIXCLS'); series.VIXCLS = weekly(raw); series.VIXCLS_MAX = weeklyMax(raw); console.log('FRED VIXCLS', series.VIXCLS.length); })(),
+    (async () => { const raw = vixRaw = await fredRaw('VIXCLS'); series.VIXCLS = weekly(raw); series.VIXCLS_MAX = weeklyMax(raw); console.log('FRED VIXCLS', series.VIXCLS.length); })(),
     (async () => { spreadRaw = await fredRaw('T10Y3M'); series.T10Y3M = weekly(spreadRaw); console.log('FRED T10Y3M', series.T10Y3M.length); })(),
     ...FRED.map(async (id) => { series[id] = await fred(id); console.log('FRED', id, series[id].length); }),
     ...Object.entries(INDEX).map(async ([k, s]) => { prices[k] = await yahoo(s); console.log('Yahoo', k, prices[k].length); }),
   ]);
   const rp = recProb(spreadRaw, series.T10Y3M); series.T10Y3M_MM = rp.mm; series.REC_PROB = rp.p; // Ø Spread und Wahrscheinlichkeit
+  // Info-Indikatoren: fehlen sie (Abruf scheitert), rechnet die Ampel ohne sie weiter
+  try { series.EPU_REL = epuRel(await fredRaw('USEPUINDXD')); console.log('FRED USEPUINDXD', series.EPU_REL.length); } catch (e) { console.warn('EPU nicht verfügbar:', e.message); }
+  try { series.VIX_TS = vixTs(vixRaw, await fredRaw('VXVCLS')); console.log('FRED VXVCLS', series.VIX_TS.length); } catch (e) { console.warn('VIX3M nicht verfügbar:', e.message); }
   series.ICSA_REL = rel(series.ICSA); // Rohwerte (series.ICSA) bleiben für die Anzeige der Datenbasis erhalten
   return { series, prices };
 }

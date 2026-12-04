@@ -37,6 +37,18 @@ export const text = {
     warum: 'Die Zinskurve ist einer der am besten untersuchten Rezessions-Frühindikatoren. Die Umrechnung in Prozent macht sie leichter lesbar. Neue Information gegenüber der Zinskurven-Karte steckt nicht darin, deshalb ist dieser Indikator nur informativ und zählt nicht zusätzlich im Score.',
     lesen: 'Die Schwellen (Gelb ab 20 %, Rot ab 30 %) sind vorläufige Startwerte. Werte über 30 % gab es vor mehreren Rezessionen, aber auch ohne anschließende Rezession: Mitte 2023 lag der Wert bei rund 70 %, und die Rezession blieb aus. Das Modell erkennt den Beginn einer Rezession besser als die allgemeine Frage, ob sie überhaupt kommt. Der Verlauf beginnt, wie der Zinskurven-Abstand in dieser App, im Jahr 1982.',
   },
+  EPU_REL: {
+    kat: 'Nachrichtenlage', timing: 'Früh bei politischen Schocks, nur Info',
+    was: 'Der Economic Policy Uncertainty Index (Baker, Bloom, Davis) zählt täglich, wie oft große US-Zeitungen Unsicherheit über Wirtschaftspolitik beschreiben. Die Ampel vergleicht den Schnitt der letzten 14 Tage mit dem Median der letzten 26 Wochen: 1,0 ist normal, 2,0 doppelt so viel Unsicherheit wie üblich.',
+    warum: 'Schocks wie Zollankündigungen, Kriege oder Haushaltsstreit treffen den Markt oft, bevor Kredit- oder Arbeitsmarktdaten reagieren. Die Zeitungslage zeigt diese Stimmung direkt und ergänzt die Finanzindikatoren um die Nachrichten.',
+    lesen: 'Ab 2,0 (Rot) erscheint über den Karten der Hinweis „Bedrohungslage erhöht“, ab 1,5 ist die Karte gelb. Seit 1990 war nach einem Wert ab 2,0 das Risiko eines Rückgangs von mindestens 10 % in 13 Wochen gut doppelt so hoch wie sonst, in Wochen mit grüner Ampel gut dreimal so hoch. Die Treffer sind aber selten und es gibt Fehlalarme: Auch Wahlen und Haushaltsstreit lösen aus (etwa November 2024), und von rund 23 Spitzen seit 1990 folgte nur wenigen ein echter Crash (2000/01, 2008, 2025). 2025 stand der Wert Ende Januar schon über 1,8, bei einem VIX von 16 und grüner Ampel. Bei Corona 2020 kam er zu spät (3,1 erst am 20. März, nach −27 %), und für den Rückgang Ende 2018 zeigte er nichts. Die Schwellen sind Startwerte.',
+  },
+  VIX_TS: {
+    kat: 'Marktstimmung', timing: 'Schnell, eher bestätigend (nur Info)',
+    was: 'Der VIX misst die erwartete Schwankung für 30 Tage, der VIX3M für drei Monate. Normalerweise ist der VIX niedriger. Steigt das Verhältnis über 1, zahlen Anleger für kurzfristigen Schutz mehr als für langfristigen: Der Markt rechnet mit akuter Panik.',
+    warum: 'Die Inversion zeigt echte Angst im Optionsmarkt, nicht nur einen höheren VIX.',
+    lesen: 'Ab 1,0 (Rot) liegt eine Inversion vor, ab 0,95 ist die Karte gelb. Seit 2007 war nach einer Inversion das Risiko eines Rückgangs von mindestens 10 % in 13 Wochen rund doppelt so hoch wie sonst, in Wochen mit grüner Ampel aber nur etwa 1,5-mal. Bei Corona stand sie am 31. Januar 2020 knapp über 1 und am 28. Februar bei 1,34 (der Index lag da schon 12 % unter seinem Hoch). Ende 2018 zeigte sie sich am 12. Oktober, bis zum Tief folgten noch 13 %. Die Reihe beginnt im Dezember 2007.',
+  },
   ICSA_REL: {
     kat: 'Arbeitsmarkt', timing: 'Frühindikator (wöchentlich)',
     was: 'Die wöchentliche Zahl neuer Anträge auf Arbeitslosenhilfe in den USA. Die Ampel betrachtet den 4-Wochen-Durchschnitt und misst, wie viel Prozent er über seinem Tiefstwert der letzten 26 Wochen liegt. So spielt das absolute Niveau, das mit der Bevölkerung wächst, keine Rolle.',
