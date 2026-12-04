@@ -3,7 +3,7 @@ on:
   schedule: [{ cron: '17 6 * * 1-5' }]
   workflow_dispatch:
   push: { branches: [main] }
-permissions: { contents: read, pages: write, id-token: write }
+permissions: { contents: write, pages: write, id-token: write } # contents: write, damit neu erkannte Margin-Änderungen gesichert werden
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,6 +13,15 @@ jobs:
         with: { node-version: 24 }
       - run: npm install
       - run: npm run fetch
+      # Neu erkannte COMEX-Margin-Änderungen ins Repository zurückschreiben, sonst wären sie beim nächsten Lauf mit neuem Datum erneut "neu"
+      - name: Margin-Liste sichern
+        run: |
+          if ! git diff --quiet -- data/comex/gc-margins.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898599+github-actions[bot]@users.noreply.github.com"
+            git commit -m "data: COMEX-Margin-Änderung automatisch erkannt" -- data/comex/gc-margins.json
+            git push
+          fi
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }

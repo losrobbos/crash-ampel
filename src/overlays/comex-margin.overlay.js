@@ -6,7 +6,7 @@ import { dfmt, fnum, forward, idxAt, pct } from '../chart/utils.js';
 const COLOR = '#a0701a';
 const usd = (x) => x.toLocaleString('de-DE') + ' $';
 const lvl = (e, x) => (e.unit === '%' ? `${fnum(x, 1)} %` : usd(x));
-const SURE = { hoch: '', mittel: ' · Quelle: mittlere Sicherheit', niedrig: ' · Quelle unsicher' };
+const SURE = { hoch: '', mittel: ' · Quelle: mittlere Sicherheit', niedrig: ' · Quelle unsicher', auto: ' · automatisch erkannt' };
 
 export default {
   id: 'comex-margin', label: 'COMEX-Margins', group: 'Terminmarkt', order: 50, defaultOn: true, color: COLOR,

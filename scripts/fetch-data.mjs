@@ -3,9 +3,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fetchAktien } from './aktien.mjs';
 import { fetchDaily } from './daily.mjs';
+import { updateMargins } from './margins.mjs';
 
 const JOBS = { aktien: fetchAktien, daily: fetchDaily };
 mkdirSync('public', { recursive: true });
+// Zuerst neue COMEX-Margin-Änderungen erkennen (ergänzt data/comex/gc-margins.json), damit sie in data-daily.json landen
+try { await updateMargins(); } catch (err) { console.warn('WARNUNG Margin-Erkennung:', err.message); }
 let ok = 0;
 for (const [id, job] of Object.entries(JOBS)) {
   try {
