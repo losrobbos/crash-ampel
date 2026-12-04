@@ -3,7 +3,7 @@
 Frühwarn-Ampel aus NFCI, St.-Louis-Stressindex, Erstanträgen Arbeitslosenhilfe, HY-Spread und VIX (Zinskurve, Rezessionswahrscheinlichkeit, Nachrichten-Unsicherheit und VIX-Zeitstruktur werden nur informativ angezeigt; bei stark erhöhter Nachrichten-Unsicherheit erscheint der Hinweis „Bedrohungslage erhöht“). Backtest gegen S&P 500 und NASDAQ 100.
 
     npm install
-    npm run fetch   # lädt FRED- und Yahoo-Daten nach public/data-aktien.json
+    npm run fetch   # lädt FRED- und Yahoo-Daten nach public/data-aktien.json und public/data-daily.json
     npm run dev
 
 Veröffentlichung: Repo auf GitHub pushen, unter Settings > Pages die Quelle "GitHub Actions" wählen. Der Workflow holt täglich frische Daten und deployt.
@@ -44,7 +44,7 @@ Schwellen und Gewichte stehen in `src/ampel/aktien.js`.
        Yahoo SPX 3300
        Yahoo NDX 2000
 
-   Danach existiert die Datei `public/data-aktien.json`. Das Skript schreibt sie nur, wenn **alle** Abrufe geklappt haben.
+   Danach existieren die Dateien `public/data-aktien.json` (Ampel) und `public/data-daily.json` (Signal-Seite, siehe [Tagesdaten](#tagesdaten-signal-seite)). Jede Datei wird nur geschrieben, wenn ihr eigener Abruf geklappt hat; scheitert einer, wird der andere trotzdem gespeichert.
 
 4. **App starten:**
 
@@ -87,6 +87,32 @@ Alles Wichtige steht in `src/ampel/aktien.js`:
 
 Nach Änderungen im Dev-Modus (`npm run dev`) aktualisiert sich die Seite sofort.
 
+## Tagesdaten (Signal-Seite)
+
+Die Signal-Seite zeigt S&P 500 und NASDAQ 100 als Tageskurse (Eröffnung, Hoch, Tief, Schluss) mit einblendbaren Overlays wie VIX-Spitzen, Zinsinversion, Rezessionen, Leitzins und Inflation. Sie liest `public/data-daily.json`, das `scripts/daily.mjs` erzeugt.
+
+**Prinzip: Seed plus Nachladen.** Die lange Kurshistorie (S&P 500 ab 1970, NASDAQ 100 ab 1985) wird nur einmal geladen und als Seed im Repository abgelegt:
+
+- `data/seed/spx-daily.json`
+- `data/seed/ndx-daily.json`
+
+Bei jedem `npm run fetch` lädt das Skript dann nur die Tage seit dem letzten Seed-Tag (plus 14 Tage Überlappung zur Korrektur vorläufiger Werte) und mischt sie ein. Die FRED-Reihen (VIX, Zinsabstand, Rezessionen, Verbraucherpreise, Leitzins) sind klein und werden jedes Mal komplett geholt.
+
+**Seed erstellen oder erneuern:**
+
+    npm run daily:seed                  # legt fehlende Seeds an, vorhandene bleiben unverändert
+    node scripts/daily.mjs --seed --force   # überschreibt vorhandene Seeds
+
+Danach die Seeds prüfen und einchecken (`git add data/seed && git commit`), denn der GitHub-Workflow arbeitet nur mit den eingecheckten Seeds. Ein Erneuern ist nur nötig, wenn die Historie fehlerhaft ist oder Yahoo rückwirkend Kurse geändert hat.
+
+**Schutzmechanismen:**
+
+- Ein Balken des laufenden Handelstags wird verworfen, solange die Börse in New York noch nicht seit 16:30 Uhr geschlossen ist.
+- Weicht ein Schlusskurs im Überlappungsfenster um mehr als 1 % vom Seed ab, werden die neuen Daten nicht übernommen. Die Seite nutzt dann nur den Seed und zeigt den Hinweis „Tagesdaten nur bis …“; im Terminal erscheint `WARNUNG … nur Seed … verwendet`.
+- Hoch/Tief werden bei Bedarf so korrigiert, dass sie Eröffnung und Schluss einschließen. Lücken über 10 Tage und Tagesbewegungen über 12 % werden als Hinweis gemeldet.
+
+**Einstellungen** stehen oben in `scripts/daily.mjs`: `INDEX` (Symbole und Startdaten), `DAILY_SERIES` (FRED-Reihen), `OVERLAP_DAYS` und `MAX_DIFF`. Mit der Umgebungsvariable `DAILY_SEED_DIR` lässt sich ein anderer Seed-Ordner verwenden.
+
 ## Fehlersuche
 
 | Problem | Ursache / Lösung |
@@ -95,6 +121,8 @@ Nach Änderungen im Dev-Modus (`npm run dev`) aktualisiert sich die Seite sofort
 | Seite zeigt „Daten veraltet oder unvollständig" | Zu wenige Reihen geladen oder die Daten sind alt. `npm run fetch` wiederholen. |
 | `fetch` bricht mit `403`/`429` bei Yahoo ab | Yahoo blockt zu viele Anfragen oder die Schnittstelle hat sich geändert. Einige Minuten warten und erneut versuchen, ggf. VPN ausschalten. |
 | `fetch` bricht bei FRED ab | Kurzzeitiger Ausfall oder Netzwerk-/Firmenproxy. Später erneut versuchen, die URL `https://fred.stlouisfed.org/graph/fredgraph.csv?id=NFCI` testweise im Browser öffnen. |
+| Signal-Seite zeigt „Noch keine Tagesdaten" | `public/data-daily.json` fehlt. `npm run fetch` ausführen; meldet es `Seed fehlt`, vorher einmalig `npm run daily:seed`. |
+| `fetch` meldet `WARNUNG … nur Seed … verwendet` | Yahoo war nicht erreichbar oder wich im Überlappungsfenster mehr als 1 % vom Seed ab. Später erneut versuchen; bleibt die Abweichung, Seed mit `node scripts/daily.mjs --seed --force` erneuern. |
 | `npm install` meldet Versionsfehler | Node.js ist zu alt. Auf Version 20 oder neuer aktualisieren. |
 | Workflow-Lauf ist rot | Im Reiter *Actions* den roten Schritt öffnen. Meist ist es der Daten-Abruf (dann Workflow erneut starten) oder Pages ist noch nicht auf „GitHub Actions" gestellt. |
 | Veröffentlichte Seite bleibt weiß | In den Browser-Entwicklertools (F12) die Konsole prüfen. Die App nutzt relative Pfade (`base: './'`), das sollte auch unter `/DEIN-REPO/` funktionieren. |
