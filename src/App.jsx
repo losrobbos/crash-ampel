@@ -46,10 +46,11 @@ function Icon({ n }) {
 }
 
 // CLAIMS-BEGIN
+const CLAIMS_WEEKS = 26;
 const claimsView = (raw) => {
   const n = raw.length;
   const avg = raw.map((_, k) => { const w = raw.slice(Math.max(0, k - 3), k + 1); return w.reduce((a, [, v]) => a + v, 0) / w.length; });
-  const from = Math.max(3, n - 52);
+  const from = Math.max(3, n - CLAIMS_WEEKS); // gleiches Fenster wie REL_WEEKS in scripts/aktien.mjs
   let m = from; for (let k = from; k < n; k++) if (avg[k] < avg[m]) m = k;
   const start = Math.max(Math.min(m, n - 4), n - 10);
   return { avg, m, rel: (avg[n - 1] / avg[m] - 1) * 100, rows: raw.slice(start).map(([d, v], j) => ({ k: start + j, d, v })) };
@@ -77,7 +78,7 @@ function Claims({ raw }) {
         <thead><tr><th>Woche bis</th><th>Anträge</th><th>4-Wo.-Schnitt</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.k} className={r.k === m ? 'lo' : ''}><td>{ds(r.d)}</td><td>{num0(r.v)}</td><td>{num0(avg[r.k])}</td></tr>)}</tbody>
       </table>
-      <p className="sub">Markiert: Tief des 4-Wochen-Schnitts der letzten 52 Wochen ({num0(avg[m])}, Woche bis {ds(raw[m][0])}). Aktuell liegt der Schnitt {fmt(rel, 1)} % darüber.</p>
+      <p className="sub">Markiert: Tief des 4-Wochen-Schnitts der letzten 26 Wochen ({num0(avg[m])}, Woche bis {ds(raw[m][0])}). Aktuell liegt der Schnitt {fmt(rel, 1)} % darüber.</p>
     </>
   );
 }

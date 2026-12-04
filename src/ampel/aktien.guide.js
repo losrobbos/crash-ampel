@@ -14,10 +14,10 @@ export const text = {
     lesen: 'Der Wert 0 trennt „normal" von „erhöht", deutlich darüber spricht man von klarem Stress. Wie der NFCI läuft er den Märkten eher hinterher, als dass er sie anführt.',
   },
   T10Y3M: {
-    kat: 'Konjunktur', timing: 'Frühindikator',
+    kat: 'Konjunktur', timing: 'Früher Regime-Indikator (nur Info)',
     was: 'Der Renditeabstand zwischen zehnjährigen und dreimonatigen US-Staatsanleihen. Normalerweise ist er positiv, weil längere Laufzeiten mehr Zins bringen. Ein negativer Wert heißt „invertierte Zinskurve".',
     warum: 'Die Inversion zeigt, dass kurzfristige Zinsen hoch gehalten werden, oft um die Wirtschaft zu bremsen, während der Markt später sinkende Zinsen erwartet. Historisch ging sie den meisten US-Rezessionen mit mehreren Monaten bis etwa eineinhalb Jahren Vorlauf voraus. Auch die New Yorker Fed nutzt genau diesen Abstand für ihre Rezessionswahrscheinlichkeit.',
-    lesen: 'Rot bei Inversion, Gelb im flachen Bereich davor. Das Timing ist unscharf: Aktien liefen nach der Inversion oft noch lange weiter, und kurz vor einer Rezession wird die Kurve meist wieder steiler. Er ist der wichtigste echte Frühindikator der Ampel, aber kein Auslöser.',
+    lesen: 'Rot bei Inversion, Gelb im flachen Bereich davor. Das Timing ist unscharf: Aktien liefen nach der Inversion oft noch lange weiter, und kurz vor einer Rezession wird die Kurve meist wieder steiler. Er zählt nicht im Score: Seit 1990 war das Risiko eines Rückgangs von mindestens 10 % in den folgenden 13 Wochen bei invertierter Kurve nicht höher als sonst, und die Inversion lag vor Marktspitzen mal 12, mal rund 150 Wochen zurück (2019 und 2022). Er zeigt ein mittelfristiges Rezessionsrisiko, die Ampel dagegen akute Lagen.',
   },
   BAMLH0A0HYM2: {
     kat: 'Kreditmarkt', timing: 'Früh bis bestätigend',
@@ -39,9 +39,9 @@ export const text = {
   },
   ICSA_REL: {
     kat: 'Arbeitsmarkt', timing: 'Frühindikator (wöchentlich)',
-    was: 'Die wöchentliche Zahl neuer Anträge auf Arbeitslosenhilfe in den USA. Die Ampel betrachtet den 4-Wochen-Durchschnitt und misst, wie viel Prozent er über seinem Tiefstwert der letzten 52 Wochen liegt. So spielt das absolute Niveau, das mit der Bevölkerung wächst, keine Rolle.',
+    was: 'Die wöchentliche Zahl neuer Anträge auf Arbeitslosenhilfe in den USA. Die Ampel betrachtet den 4-Wochen-Durchschnitt und misst, wie viel Prozent er über seinem Tiefstwert der letzten 26 Wochen liegt. So spielt das absolute Niveau, das mit der Bevölkerung wächst, keine Rolle.',
     warum: 'Entlassungen sind der früheste Moment, in dem sich eine Abkühlung am Arbeitsmarkt zeigt, lange bevor die Arbeitslosenquote steigt. Eine Studie des Gemeinsamen Wirtschaftsausschusses des US-Kongresses von 2008 hält die Erstanträge für den besten Vorlaufindikator am Arbeitsmarkt. Er ergänzt die Finanzindikatoren um den Blick auf die Realwirtschaft.',
-    lesen: 'Je weiter der Schnitt über sein Jahrestief steigt, desto stärker kühlt der Arbeitsmarkt ab. Einzelne Wochen sind verrauscht (Feiertage, Streiks, Wetter), deshalb zählt der 4-Wochen-Schnitt. Die Schwellen sind Startwerte und noch nicht kalibriert. Andere Arbeitsmarktreihen wie Sahm-Regel oder Beschäftigungsquote stehen bewusst nicht im Score, weil sie stark überlappen und später reagieren.',
+    lesen: 'Je weiter der Schnitt über sein Halbjahrestief steigt, desto stärker kühlt der Arbeitsmarkt ab. Einzelne Wochen sind verrauscht (Feiertage, Streiks, Wetter), deshalb zählt der 4-Wochen-Schnitt. Das Fenster von 26 Wochen sorgt dafür, dass Ausreißer wie der Corona-Spike 2020 nach einem halben statt einem ganzen Jahr aus dem Signal laufen. Die Schwellen sind Startwerte und noch nicht kalibriert. Andere Arbeitsmarktreihen wie Sahm-Regel oder Beschäftigungsquote stehen bewusst nicht im Score, weil sie stark überlappen und später reagieren.',
   },
 };
 

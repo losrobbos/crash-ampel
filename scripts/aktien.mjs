@@ -3,10 +3,12 @@ import { fred, fredRaw, yahoo, weekly, weeklyMax } from './lib.mjs';
 const FRED = ['NFCI', 'STLFSI4', 'BAMLH0A0HYM2', 'ICSA', 'USREC']; // T10Y3M und VIXCLS werden unten separat geholt (Tageswerte)
 const INDEX = { SPX: '^GSPC', NDX: '^NDX' };
 // REL-BEGIN
-// Abstand des 4-Wochen-Schnitts zu seinem 52-Wochen-Tief in Prozent (ab dem 52. Wert)
+// Abstand des 4-Wochen-Schnitts zu seinem 26-Wochen-Tief in Prozent (ab dem 52. Wert, damit der Verlauf wie bisher beginnt)
+// Kürzeres Fenster als früher (52): Nach einem Spike wie Corona 2020 klingt das Signal in etwa einem halben statt einem ganzen Jahr ab.
+const REL_WEEKS = 26;
 const rel = (rows) => {
   const avg = rows.map((_, i) => { const w = rows.slice(Math.max(0, i - 3), i + 1); return w.reduce((s, [, v]) => s + v, 0) / w.length; });
-  return rows.map(([d], i) => [d, +((avg[i] / Math.min(...avg.slice(Math.max(0, i - 51), i + 1)) - 1) * 100).toFixed(1)]).slice(51);
+  return rows.map(([d], i) => [d, +((avg[i] / Math.min(...avg.slice(Math.max(0, i - (REL_WEEKS - 1)), i + 1)) - 1) * 100).toFixed(1)]).slice(51);
 };
 // REL-END
 
