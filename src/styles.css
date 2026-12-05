@@ -119,6 +119,10 @@ button.step{border-radius:6px;min-width:2.2em;margin:0;padding:4px 10px;font-siz
 .chipwrap button.rm{padding-right:11px;border-radius:0 16px 16px 0;color:var(--mute)}
 .chipwrap button.rm:hover{color:var(--ink)}
 .chipwrap button.gear[aria-expanded=true]{background:var(--ink);color:#fff}
+.chipwrap.off .chip,.chipwrap.off button{border-color:var(--line);background:var(--card);color:var(--mute)}
+.chipwrap.off .chip .dot{opacity:.45}
+.chipwrap.off .chip:hover{color:var(--ink)}
+.chipwrap.off button.gear[aria-expanded=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .indbar .addbtn{margin:0;font-size:.9rem;line-height:1.3;padding:4px 12px;border:2px dashed var(--mute);border-radius:16px;background:var(--card)}
 .indbar .addbtn small{color:var(--mute)}
 .indbar .addbtn[aria-expanded=true]{border-style:solid;border-color:var(--ink);background:var(--ink);color:#fff}

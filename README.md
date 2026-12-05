@@ -89,7 +89,7 @@ Nach Änderungen im Dev-Modus (`npm run dev`) aktualisiert sich die Seite sofort
 
 ## Tagesdaten (Signal-Seite)
 
-Die Signal-Seite zeigt S&P 500, NASDAQ 100 und Gold als Tageskurse (Eröffnung, Hoch, Tief, Schluss) mit einblendbaren Overlays wie VIX-Spitzen, Zinsinversion, Rezessionen, Leitzins und Inflation. Die Overlays werden über „+ Indikatoren“ aus einem nach Gruppen geordneten, durchsuchbaren Katalog gewählt; eingeblendete erscheinen als Chips mit Einstellungen (⚙) und Ausblenden (✕). Sie liest `public/data-daily.json`, das `scripts/daily.mjs` erzeugt.
+Die Signal-Seite zeigt S&P 500, NASDAQ 100 und Gold als Tageskurse (Eröffnung, Hoch, Tief, Schluss) mit einblendbaren Overlays wie VIX-Spitzen, Zinsinversion, Rezessionen, Leitzins und Inflation. Die Overlays werden über „+ Indikatoren“ aus einem nach Gruppen geordneten, durchsuchbaren Katalog gewählt; gewählte erscheinen als Chips, die per Klick ein- und ausgeblendet werden, mit Einstellungen (⚙) und Entfernen aus der Leiste (✕). Sie liest `public/data-daily.json`, das `scripts/daily.mjs` erzeugt.
 
 **Prinzip: Seed plus Nachladen.** Die lange Kurshistorie (S&P 500 ab 1970, NASDAQ 100 ab 1985, Gold-Future `GC=F` ab August 2000, früher liefert Yahoo nichts) wird nur einmal geladen und als Seed im Repository abgelegt:
 

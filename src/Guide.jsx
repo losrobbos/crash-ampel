@@ -55,7 +55,7 @@ export default function Guide({ cfg }) {
 
       <h2>Signal-Chart</h2>
       <div className="prose">
-        <p>Die Seite <a href="#/signale">Signale</a> zeigt S&amp;P 500 (ab 1970), NASDAQ 100 (ab 1985) oder Gold (Future, ab August 2000): im Überblick als Wochenverlauf, in der Jahresansicht als Tageskerzen. Über „+ Indikatoren“ öffnet sich der Katalog aller Indikatoren, nach Gruppen geordnet, mit Kurzbeschreibung. Das Suchfeld filtert nach Name, Beschreibung oder Reihen-Kürzel (z. B. „zins“, „Gold“, „DFII10“). Treffer im Namen stehen oben, Enter blendet den ersten Treffer ein oder aus. Eingeblendete Indikatoren stehen als Chips über dem Chart: Das Zahnrad ⚙ öffnet ihre Einstellungen, ✕ blendet sie wieder aus.</p>
+        <p>Die Seite <a href="#/signale">Signale</a> zeigt S&amp;P 500 (ab 1970), NASDAQ 100 (ab 1985) oder Gold (Future, ab August 2000): im Überblick als Wochenverlauf, in der Jahresansicht als Tageskerzen. Über „+ Indikatoren“ öffnet sich der Katalog aller Indikatoren, nach Gruppen geordnet, mit Kurzbeschreibung. Das Suchfeld filtert nach Name, Beschreibung oder Reihen-Kürzel (z. B. „zins“, „Gold“, „DFII10“). Treffer im Namen stehen oben, Enter blendet den ersten Treffer ein oder aus. Gewählte Indikatoren stehen als Chips über dem Chart: Ein Klick auf den Chip blendet den Indikator im Chart ein oder aus, das Zahnrad ⚙ öffnet seine Einstellungen, ✕ nimmt ihn aus der Leiste.</p>
         <ul>
           <li><b>Marker</b> stehen am Tag des Ereignisses: Ring = Signal, Punkt = Höhepunkt, ▲ ▼ = Erhöhung oder Senkung.</li>
           <li><b>Schattierungen</b> markieren Zeiträume, etwa Rezessionen oder eine invertierte Zinskurve.</li>

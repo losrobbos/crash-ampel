@@ -183,8 +183,14 @@ export function SignalView({ data }) {
   const [kind, setKind] = useState(saved.kind === 'line' ? 'line' : 'candles');
   const [tip, setTip] = useState(saved.tip === 'float' ? 'float' : 'bar');
   const [on, setOn] = useState(() => Object.fromEntries(OVERLAYS.map((o) => [o.id, saved.on && o.id in saved.on ? !!saved.on[o.id] : !!o.defaultOn])));
+  // In der Chip-Leiste (pin) ist nicht dasselbe wie eingeblendet (on): ein Klick auf den Chip schaltet nur on um,
+  // ✕ oder das Häkchen im Katalog nehmen ihn aus der Leiste. Ohne gespeichertes pin (ältere Stände) zählt on
+  const [pin, setPin] = useState(() => Object.fromEntries(OVERLAYS.map((o) => {
+    const src = saved.pin || saved.on;
+    return [o.id, src && o.id in src ? !!src[o.id] : !!o.defaultOn];
+  })));
   const [params, setParams] = useState(() => Object.fromEntries(OVERLAYS.map((o) => [o.id, valid(o, saved.params && saved.params[o.id])])));
-  useEffect(() => save({ ref, range, year, kind, tip, on, params }), [ref, range, year, kind, tip, on, params]);
+  useEffect(() => save({ ref, range, year, kind, tip, on, pin, params }), [ref, range, year, kind, tip, on, pin, params]);
   // Geöffnetes Fenster: { id, right } eines Einstellungsfensters oder { id: CATALOG } für den Katalog
   const [open, setOpen] = useState(null);
   const gearRefs = useRef({}); // Auslöser je Fenster (Zahnräder und „+ Indikatoren“), dorthin kehrt der Fokus zurück
@@ -198,7 +204,13 @@ export function SignalView({ data }) {
   }, [open]);
   const toggleOpen = (id, e) => (open && open.id === id ? closeOpen(false) : setOpen({ id, right: e.currentTarget.getBoundingClientRect().left > window.innerWidth / 2 }));
   const toggleOn = (id) => setOn((s) => ({ ...s, [id]: !s[id] }));
-  const hide = (id) => { setOn((s) => ({ ...s, [id]: false })); if (open && open.id === id) setOpen(null); gearRefs.current[CATALOG]?.focus(); };
+  // Katalog-Häkchen: neu in die Leiste nehmen heißt auch einblenden; aus der Leiste nehmen blendet aus
+  const togglePin = (id) => { const next = !pin[id]; setPin((s) => ({ ...s, [id]: next })); setOn((s) => ({ ...s, [id]: next })); };
+  const unpin = (id) => {
+    setPin((s) => ({ ...s, [id]: false })); setOn((s) => ({ ...s, [id]: false }));
+    if (open && open.id === id) setOpen(null);
+    gearRefs.current[CATALOG]?.focus();
+  };
 
   const idx = data.index[ref], label = refs.find(([k]) => k === ref)[2];
   const bars = useMemo(() => decodeBars(idx), [idx]);
@@ -208,7 +220,8 @@ export function SignalView({ data }) {
 
   const missing = (o) => o.needs.filter((n) => !data.series[n]);
   const avail = OVERLAYS.filter((o) => !o.refs || o.refs.includes(ref)); // Overlays mit refs gibt es nur für diese Kurse (z. B. COMEX-Margins nur bei Gold)
-  const active = avail.filter((o) => on[o.id] && !missing(o).length);
+  const inBar = avail.filter((o) => pin[o.id] && !missing(o).length); // Chips in der Leiste
+  const active = inBar.filter((o) => on[o.id]); // davon im Chart eingeblendet
   const results = useMemo(
     () => active.map((o) => ({ o, res: o.compute({ series: data.series, px: closes, bars }, params[o.id]) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -258,22 +271,24 @@ export function SignalView({ data }) {
       </div>
 
       <section aria-label="Indikatoren" className="indbar">
-        {active.map((o) => (
-          <div key={o.id} className="chipwrap" style={{ '--c': o.color }}>
-            <span className="chip" title={o.about}><i className="dot" style={{ background: o.color }} />{o.label}</span>
+        {inBar.map((o) => (
+          <div key={o.id} className={`chipwrap${on[o.id] ? '' : ' off'}`} style={{ '--c': o.color }}>
+            <button className="chip" aria-pressed={!!on[o.id]} title={`${o.about} (Klick: ${on[o.id] ? 'ausblenden' : 'einblenden'})`} onClick={() => toggleOn(o.id)}>
+              <i className="dot" style={{ background: o.color }} />{o.label}
+            </button>
             <button className="gear" ref={(el) => { gearRefs.current[o.id] = el; }} aria-label={`Einstellungen: ${o.label}`} aria-haspopup="dialog" aria-expanded={!!open && open.id === o.id} onClick={(e) => toggleOpen(o.id, e)}>⚙</button>
-            <button className="rm" aria-label={`${o.label} ausblenden`} title="Ausblenden" onClick={() => hide(o.id)}>✕</button>
+            <button className="rm" aria-label={`${o.label} aus der Leiste entfernen`} title="Aus der Leiste entfernen" onClick={() => unpin(o.id)}>✕</button>
             {open && open.id === o.id && (
               <Popover o={o} miss={[]} right={open.right} value={params[o.id]} onClose={() => closeOpen(true)}
                 setParam={(k, v) => setParams({ ...params, [o.id]: { ...params[o.id], [k]: v } })} reset={() => setParams({ ...params, [o.id]: defaults(o) })} />
             )}
           </div>
         ))}
-        {!active.length && <span className="sub">Keine Indikatoren eingeblendet.</span>}
+        {!inBar.length && <span className="sub">Keine Indikatoren gewählt.</span>}
         <button className="addbtn" ref={(el) => { gearRefs.current[CATALOG] = el; }} aria-haspopup="dialog" aria-expanded={!!open && open.id === CATALOG} onClick={(e) => toggleOpen(CATALOG, e)}>
-          + Indikatoren <small>({active.length}/{avail.length})</small>
+          + Indikatoren <small>({inBar.length}/{avail.length})</small>
         </button>
-        {open && open.id === CATALOG && <Catalog items={avail} on={on} missing={missing} toggle={toggleOn} onClose={() => closeOpen(true)} />}
+        {open && open.id === CATALOG && <Catalog items={avail} on={pin} missing={missing} toggle={togglePin} onClose={() => closeOpen(true)} />}
       </section>
 
       {mode === 'overview'
