@@ -78,33 +78,72 @@ function Popover({ o, value, setParam, reset, miss, onClose, right }) {
   );
 }
 
-// Katalog aller Indikatoren des gewählten Kurses, nach Gruppen geordnet; Häkchen blendet ein oder aus
+// Suchtext vereinheitlichen: Kleinschreibung, ohne Akzente (ä → a, é → e), damit „zins“ auch „Zinsen“ und „Erhöhung“ auch „erhohung“ findet
+const norm = (t) => String(t).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+// Durchsucht Name, Gruppe, Kurzbeschreibung, Erklärtext und Reihen-Kürzel (z. B. DFII10); alle Wörter müssen vorkommen
+const hay = (o) => norm([o.label, o.group, o.about, o.explain, ...o.needs].filter(Boolean).join(' '));
+// Rang eines Treffers über den Namen: Zahl der Suchwörter im Namen, Bonus, wenn der Name (oder ein Wort darin) mit dem ersten Suchwort beginnt
+const nameRank = (o, words) => {
+  const n = norm(o.label);
+  const inName = words.filter((w) => n.includes(w)).length;
+  if (!inName) return 0;
+  const start = n.startsWith(words[0]) ? 2 : n.split(/[\s(),.-]+/).some((t) => t.startsWith(words[0])) ? 1 : 0;
+  return inName * 10 + start;
+};
+
+// Katalog aller Indikatoren des gewählten Kurses. Ohne Suche nach Gruppen geordnet; mit Suche stehen Treffer im Namen
+// vor Treffern, die nur in Beschreibung oder Kürzel vorkommen. Häkchen blendet ein oder aus
 function Catalog({ items, on, missing, toggle, onClose }) {
   const ref = useRef(null);
-  useEffect(() => { const r = ref.current; (r.querySelector('input:not(:disabled)') || r.querySelector('button'))?.focus(); }, []);
-  const groups = [...new Set(items.map((o) => o.group))];
+  const [q, setQ] = useState('');
+  useEffect(() => { ref.current.querySelector('input')?.focus(); }, []);
+  const words = norm(q).split(/\s+/).filter(Boolean);
+  const searching = words.length > 0;
+  const hits = items.filter((o) => { const h = hay(o); return words.every((w) => h.includes(w)); });
+  let sections;
+  if (searching) {
+    const ranked = hits.map((o, i) => ({ o, r: nameRank(o, words), i })).sort((x, y) => y.r - x.r || x.i - y.i);
+    sections = [
+      ['Treffer im Namen', ranked.filter((x) => x.r > 0).map((x) => x.o)],
+      ['Treffer in Beschreibung oder Kürzel', ranked.filter((x) => x.r === 0).map((x) => x.o)],
+    ].filter(([, list]) => list.length);
+  } else {
+    sections = [...new Set(items.map((o) => o.group))].map((gr) => [gr, items.filter((o) => o.group === gr)]);
+  }
+  const ordered = sections.flatMap(([, list]) => list);
+  // Enter blendet den ersten verfügbaren Treffer ein oder aus (in der angezeigten Reihenfolge, also Namenstreffer zuerst)
+  const onKey = (e) => {
+    if (e.key !== 'Enter') return;
+    const first = ordered.find((o) => !missing(o).length);
+    if (first) { e.preventDefault(); toggle(first.id); }
+  };
   return (
     <div className="popover catalog" role="dialog" aria-label="Indikatoren auswählen" ref={ref}>
       <div className="phead"><b>Indikatoren auswählen</b><button className="x" aria-label="Schließen" onClick={onClose}>✕</button></div>
-      <div className="catgrid">
-        {groups.map((gr) => (
-          <fieldset key={gr}>
-            <legend>{gr}</legend>
-            {items.filter((o) => o.group === gr).map((o) => {
-              const miss = missing(o);
-              return (
-                <label key={o.id} className={`catitem${miss.length ? ' off' : ''}`}>
-                  <input type="checkbox" checked={!!on[o.id] && !miss.length} disabled={miss.length > 0} onChange={() => toggle(o.id)} />
-                  <span>
-                    <span className="catname"><i className="dot" style={{ background: o.color }} />{o.label}</span>
-                    <span className="sub">{miss.length ? `Daten fehlen (${miss.join(', ')}). Bitte npm run fetch ausführen.` : o.about}</span>
-                  </span>
-                </label>
-              );
-            })}
-          </fieldset>
-        ))}
-      </div>
+      <input className="catsearch" type="search" placeholder="Suchen, z. B. Zins, Gold, VIX …" aria-label="Indikatoren durchsuchen"
+        value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} />
+      <p className="sub" role="status">{searching ? `${hits.length} von ${items.length} Indikatoren` : `${items.length} Indikatoren`}</p>
+      {hits.length ? (
+        <div className={`catgrid${searching ? ' ranked' : ''}`}>
+          {sections.map(([title, list]) => (
+            <fieldset key={title}>
+              <legend>{title}</legend>
+              {list.map((o) => {
+                const miss = missing(o);
+                return (
+                  <label key={o.id} className={`catitem${miss.length ? ' off' : ''}`}>
+                    <input type="checkbox" checked={!!on[o.id] && !miss.length} disabled={miss.length > 0} onChange={() => toggle(o.id)} />
+                    <span>
+                      <span className="catname"><i className="dot" style={{ background: o.color }} />{o.label}{searching && <small className="catgroup">{o.group}</small>}</span>
+                      <span className="sub">{miss.length ? `Daten fehlen (${miss.join(', ')}). Bitte npm run fetch ausführen.` : o.about}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </fieldset>
+          ))}
+        </div>
+      ) : <p className="catempty">Kein Indikator passt zu „{q.trim()}“.</p>}
     </div>
   );
 }
