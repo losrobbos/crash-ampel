@@ -16,7 +16,7 @@ export function yoy(index) {
 }
 
 export default {
-  id: 'inflation', label: 'Inflationsrate (CPI)', group: 'Inflation', order: 40, defaultOn: false, color: COLOR,
+  id: 'inflation', label: 'Inflationsrate (CPI)', group: 'Zinsen & Inflation', order: 40, defaultOn: false, color: COLOR,
   about: 'Zeigt die US-Inflationsrate (Verbraucherpreise zum Vorjahr). Die Kerninflation ist optional zuschaltbar.',
   explain: "Das Panel zeigt die Inflationsrate zum Vorjahr, optional mit Kerninflation. Ein Monatswert erscheint erst ab seiner Veröffentlichung (etwa Mitte des Folgemonats). Phasen über einer einstellbaren Schwelle lassen sich schattieren.",
   sources: [["CPIAUCNS", "https://fred.stlouisfed.org/series/CPIAUCNS"], ["CPILFENS", "https://fred.stlouisfed.org/series/CPILFENS"]],

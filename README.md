@@ -89,7 +89,7 @@ Nach Änderungen im Dev-Modus (`npm run dev`) aktualisiert sich die Seite sofort
 
 ## Tagesdaten (Signal-Seite)
 
-Die Signal-Seite zeigt S&P 500, NASDAQ 100 und Gold als Tageskurse (Eröffnung, Hoch, Tief, Schluss) mit einblendbaren Overlays wie VIX-Spitzen, Zinsinversion, Rezessionen, Leitzins und Inflation. Sie liest `public/data-daily.json`, das `scripts/daily.mjs` erzeugt.
+Die Signal-Seite zeigt S&P 500, NASDAQ 100 und Gold als Tageskurse (Eröffnung, Hoch, Tief, Schluss) mit einblendbaren Overlays wie VIX-Spitzen, Zinsinversion, Rezessionen, Leitzins und Inflation. Die Overlays werden über „+ Indikatoren“ aus einem nach Gruppen geordneten Katalog gewählt; eingeblendete erscheinen als Chips mit Einstellungen (⚙) und Ausblenden (✕). Sie liest `public/data-daily.json`, das `scripts/daily.mjs` erzeugt.
 
 **Prinzip: Seed plus Nachladen.** Die lange Kurshistorie (S&P 500 ab 1970, NASDAQ 100 ab 1985, Gold-Future `GC=F` ab August 2000, früher liefert Yahoo nichts) wird nur einmal geladen und als Seed im Repository abgelegt:
 
@@ -122,7 +122,7 @@ Danach die Seeds prüfen und einchecken (`git add data/seed && git commit`), den
 
 Grenzen: Die Erkennung funktioniert erst seit der CME-Umstellung auf Prozentsätze (13.01.2026), und sie erkennt eine Änderung erst nach Gültigkeit (meist am Folgetag). Ändert Webull seinen Seitenaufbau, bricht sie mit einer Warnung ab. Die CME-Webseite selbst blockt Skripte, ihre öffentlichen SPAN-Dateien (`ftp.cmegroup.com/span/archive`) enden im September 2025. Von Hand kannst du jederzeit Einträge in `events` ergänzen oder automatisch erkannte korrigieren. Overlays lassen sich generell mit `refs: ['GOLD']` auf bestimmte Kurse beschränken (siehe `src/overlays/index.js`).
 
-**Liquidität (für alle Kurse):** Vier Overlays in der Gruppe „Liquidität“, alle aus FRED:
+**Liquidität (für alle Kurse):** Drei Overlays in der Gruppe „Liquidität“ und der Realzins (Gruppe „Zinsen & Inflation“), alle aus FRED:
 
 - **Geldmenge M2 (USA)** (`M2SL`): Wachstum zum Vorjahr oder Niveau, Schrumpfphasen schattiert.
 - **Fed-Nettoliquidität**: Fed-Bilanz (`WALCL`) − Konto des Finanzministeriums (`WTREGEN`) − Reverse Repo (`RRPONTSYD`), wöchentlich.

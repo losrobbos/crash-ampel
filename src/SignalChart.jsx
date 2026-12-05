@@ -7,6 +7,7 @@ import { dayStrip, decodeBars, dfmt, fnum, pct, weeklyBars, yearStats } from './
 const REFS = [['SPX', 'S&P 500', 'Index'], ['NDX', 'NASDAQ 100', 'Index'], ['GOLD', 'Gold', 'Kurs']];
 const RANGES = [[0, 'Alles'], [30, '30 J.'], [20, '20 J.'], [10, '10 J.'], [5, '5 J.']];
 const KEY = 'crash-ampel:signale:v2';
+const CATALOG = '__catalog'; // Kennung des Katalog-Fensters (kein Overlay heißt so)
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* Speicher gesperrt: egal */ } };
 
@@ -77,6 +78,37 @@ function Popover({ o, value, setParam, reset, miss, onClose, right }) {
   );
 }
 
+// Katalog aller Indikatoren des gewählten Kurses, nach Gruppen geordnet; Häkchen blendet ein oder aus
+function Catalog({ items, on, missing, toggle, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => { const r = ref.current; (r.querySelector('input:not(:disabled)') || r.querySelector('button'))?.focus(); }, []);
+  const groups = [...new Set(items.map((o) => o.group))];
+  return (
+    <div className="popover catalog" role="dialog" aria-label="Indikatoren auswählen" ref={ref}>
+      <div className="phead"><b>Indikatoren auswählen</b><button className="x" aria-label="Schließen" onClick={onClose}>✕</button></div>
+      <div className="catgrid">
+        {groups.map((gr) => (
+          <fieldset key={gr}>
+            <legend>{gr}</legend>
+            {items.filter((o) => o.group === gr).map((o) => {
+              const miss = missing(o);
+              return (
+                <label key={o.id} className={`catitem${miss.length ? ' off' : ''}`}>
+                  <input type="checkbox" checked={!!on[o.id] && !miss.length} disabled={miss.length > 0} onChange={() => toggle(o.id)} />
+                  <span>
+                    <span className="catname"><i className="dot" style={{ background: o.color }} />{o.label}</span>
+                    <span className="sub">{miss.length ? `Daten fehlen (${miss.join(', ')}). Bitte npm run fetch ausführen.` : o.about}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // Kennzahlen des gewählten Jahres und die Signale darin
 function YearPanel({ year, stats, signals }) {
   const items = [
@@ -114,17 +146,20 @@ export function SignalView({ data }) {
   const [on, setOn] = useState(() => Object.fromEntries(OVERLAYS.map((o) => [o.id, saved.on && o.id in saved.on ? !!saved.on[o.id] : !!o.defaultOn])));
   const [params, setParams] = useState(() => Object.fromEntries(OVERLAYS.map((o) => [o.id, valid(o, saved.params && saved.params[o.id])])));
   useEffect(() => save({ ref, range, year, kind, tip, on, params }), [ref, range, year, kind, tip, on, params]);
-  const [open, setOpen] = useState(null); // { id, right } des geöffneten Einstellungsfensters
-  const gearRefs = useRef({});
+  // Geöffnetes Fenster: { id, right } eines Einstellungsfensters oder { id: CATALOG } für den Katalog
+  const [open, setOpen] = useState(null);
+  const gearRefs = useRef({}); // Auslöser je Fenster (Zahnräder und „+ Indikatoren“), dorthin kehrt der Fokus zurück
   const closeOpen = (back = true) => { const id = open && open.id; setOpen(null); if (back && id) gearRefs.current[id]?.focus(); };
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') { setOpen(null); gearRefs.current[open.id]?.focus(); } };
-    const onDown = (e) => { if (!e.target.closest('.popover, .gear')) setOpen(null); };
+    const onDown = (e) => { if (!e.target.closest('.popover, [aria-haspopup]')) setOpen(null); };
     document.addEventListener('keydown', onKey); document.addEventListener('pointerdown', onDown);
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown); };
   }, [open]);
-  const toggleOpen = (o, e) => (open && open.id === o.id ? closeOpen(false) : setOpen({ id: o.id, right: e.currentTarget.getBoundingClientRect().left > window.innerWidth / 2 }));
+  const toggleOpen = (id, e) => (open && open.id === id ? closeOpen(false) : setOpen({ id, right: e.currentTarget.getBoundingClientRect().left > window.innerWidth / 2 }));
+  const toggleOn = (id) => setOn((s) => ({ ...s, [id]: !s[id] }));
+  const hide = (id) => { setOn((s) => ({ ...s, [id]: false })); if (open && open.id === id) setOpen(null); gearRefs.current[CATALOG]?.focus(); };
 
   const idx = data.index[ref], label = refs.find(([k]) => k === ref)[2];
   const bars = useMemo(() => decodeBars(idx), [idx]);
@@ -158,7 +193,6 @@ export function SignalView({ data }) {
     [results, yr],
   );
   const ohlcOk = !idx.ohlcFrom || idx.ohlcFrom <= `${yr}-01-01`;
-  const groups = [...new Set(avail.map((o) => o.group))];
   const yi = years.indexOf(yr);
   return (
     <main>
@@ -184,27 +218,23 @@ export function SignalView({ data }) {
         {idx.stale && <span className="badge" role="status" title={idx.staleReason}>Tagesdaten nur bis {dfmt(idx.last)}</span>}
       </div>
 
-      <section aria-label="Indikatoren" className="chips">
-        {groups.map((gr) => (
-          <div key={gr} className="chipgroup" role="group" aria-label={gr}>
-            <span className="gl">{gr}</span>
-            {avail.filter((o) => o.group === gr).map((o) => {
-              const miss = missing(o), isOn = !!on[o.id] && !miss.length;
-              return (
-                <div key={o.id} className="chipwrap" style={{ '--c': o.color }}>
-                  <button className="chip" aria-pressed={isOn} disabled={miss.length > 0} title={miss.length ? `Daten fehlen (${miss.join(', ')})` : o.about} onClick={() => setOn({ ...on, [o.id]: !on[o.id] })}>
-                    <i className="dot" style={{ background: o.color }} />{o.label}
-                  </button>
-                  <button className="gear" ref={(el) => { gearRefs.current[o.id] = el; }} aria-label={`Einstellungen: ${o.label}`} aria-haspopup="dialog" aria-expanded={!!open && open.id === o.id} onClick={(e) => toggleOpen(o, e)}>⚙</button>
-                  {open && open.id === o.id && (
-                    <Popover o={o} miss={miss} right={open.right} value={params[o.id]} onClose={() => closeOpen(true)}
-                      setParam={(k, v) => setParams({ ...params, [o.id]: { ...params[o.id], [k]: v } })} reset={() => setParams({ ...params, [o.id]: defaults(o) })} />
-                  )}
-                </div>
-              );
-            })}
+      <section aria-label="Indikatoren" className="indbar">
+        {active.map((o) => (
+          <div key={o.id} className="chipwrap" style={{ '--c': o.color }}>
+            <span className="chip" title={o.about}><i className="dot" style={{ background: o.color }} />{o.label}</span>
+            <button className="gear" ref={(el) => { gearRefs.current[o.id] = el; }} aria-label={`Einstellungen: ${o.label}`} aria-haspopup="dialog" aria-expanded={!!open && open.id === o.id} onClick={(e) => toggleOpen(o.id, e)}>⚙</button>
+            <button className="rm" aria-label={`${o.label} ausblenden`} title="Ausblenden" onClick={() => hide(o.id)}>✕</button>
+            {open && open.id === o.id && (
+              <Popover o={o} miss={[]} right={open.right} value={params[o.id]} onClose={() => closeOpen(true)}
+                setParam={(k, v) => setParams({ ...params, [o.id]: { ...params[o.id], [k]: v } })} reset={() => setParams({ ...params, [o.id]: defaults(o) })} />
+            )}
           </div>
         ))}
+        {!active.length && <span className="sub">Keine Indikatoren eingeblendet.</span>}
+        <button className="addbtn" ref={(el) => { gearRefs.current[CATALOG] = el; }} aria-haspopup="dialog" aria-expanded={!!open && open.id === CATALOG} onClick={(e) => toggleOpen(CATALOG, e)}>
+          + Indikatoren <small>({active.length}/{avail.length})</small>
+        </button>
+        {open && open.id === CATALOG && <Catalog items={avail} on={on} missing={missing} toggle={toggleOn} onClose={() => closeOpen(true)} />}
       </section>
 
       {mode === 'overview'

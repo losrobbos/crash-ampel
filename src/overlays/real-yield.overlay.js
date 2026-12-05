@@ -5,7 +5,7 @@ import { change, dfmt, fnum, idxAt, known, regimeTable } from '../chart/utils.js
 const COLOR = '#b5452b', LAG = 1;
 
 export default {
-  id: 'real-yield', label: 'Realzins 10 J. (TIPS)', group: 'Liquidität', order: 63, defaultOn: false, color: COLOR,
+  id: 'real-yield', label: 'Realzins 10 J. (TIPS)', group: 'Zinsen & Inflation', order: 63, defaultOn: false, color: COLOR,
   about: 'Rendite inflationsgeschützter US-Staatsanleihen (10 Jahre). Steigende Realzinsen gelten als Gegenwind für Gold.',
   explain: "Rendite zehnjähriger inflationsgeschützter US-Staatsanleihen. Steigt sie, wird zinsloses Gold im Vergleich weniger attraktiv; das gilt als wichtigster Gegenspieler des Goldpreises. Die Regime-Tabelle unterscheidet fallende, seitwärts laufende und steigende Realzinsen.",
   needs: ['DFII10'],

@@ -5,7 +5,7 @@ import { dfmt, fnum, forward, idxAt, pct } from '../chart/utils.js';
 const COLOR = '#c8402f';
 
 export default {
-  id: 'vix-spike', label: 'VIX-Schwelle', group: 'Volatilität', order: 10, defaultOn: true, color: COLOR,
+  id: 'vix-spike', label: 'VIX-Schwelle', group: 'Markt', order: 10, defaultOn: true, color: COLOR,
   about: 'Markiert Episoden, in denen der VIX-Schlusskurs eine Schwelle erreicht hat (Kapitulation: ab 44).',
   explain: "Ein Ring markiert den ersten Tag, an dem der VIX-Schlusskurs die Schwelle erreicht, ein Punkt den Höhepunkt der Episode. Werte ab etwa 40 traten meist in Panikphasen nahe am Kurstief auf. Die Tabelle zeigt, wie sich der gewählte Kurs danach entwickelt hat.",
   needs: ['VIXCLS'],
