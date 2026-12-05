@@ -122,6 +122,35 @@ export function combineTarget(old, upper) {
 // Effektiver Leitzins (DFF) kommt 7 Tage die Woche; nur Wochentage behalten spart etwa ein Drittel Platz
 export const weekdaysOnly = (rows) => rows.filter(([d]) => { const w = new Date(d + 'T00:00:00Z').getUTCDay(); return w > 0 && w < 6; });
 
+// --- Liquidität (alle Werte in Mrd. USD, außer Realzins in Prozent)
+// M2SL: US-Geldmenge M2 (monatlich). DFII10: Realzins 10-jähriger TIPS (täglich).
+// NETLIQ: Fed-Nettoliquidität = Fed-Bilanz (WALCL) − Konto des Finanzministeriums (WTREGEN) − Reverse Repo (RRPONTSYD), wöchentlich.
+// CB_GLOBAL: Bilanzsummen Fed + EZB (ECBASSETSW, in USD) + BoJ (JPNASSETS, in USD), Monatsende: [Datum, Summe, Fed, EZB, BoJ].
+const asOf = (s, d) => { let lo = 0, hi = s.length - 1, r = null; while (lo <= hi) { const m = (lo + hi) >> 1; if (s[m][0] <= d) { r = s[m][1]; lo = m + 1; } else hi = m - 1; } return r; };
+export function netLiquidity(walcl, tga, rrp) {
+  // WALCL und WTREGEN in Mio. USD, RRPONTSYD in Mrd. USD; vor 2003 gibt es keine RRP-Reihe (damals ohne Bedeutung, zählt als 0)
+  return walcl.map(([d, v]) => { const t = asOf(tga, d); return t == null ? null : [d, Math.round((v - t - (asOf(rrp, d) ?? 0) * 1000) / 1000)]; }).filter(Boolean);
+}
+export function cbGlobal(walcl, ecb, boj, usdPerEur, jpyPerUsd) {
+  // EZB in Mio. EUR, BoJ in 100 Mio. JPY (Monatswert mit Datum Monatsanfang), Fed in Mio. USD
+  const out = [];
+  for (const [m, bv] of boj) {
+    const eom = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).toISOString().slice(0, 10);
+    const f = asOf(walcl, eom), e = asOf(ecb, eom), fx1 = asOf(usdPerEur, eom), fx2 = asOf(jpyPerUsd, eom);
+    if (f == null || e == null || !fx1 || !fx2 || m < walcl[0][0].slice(0, 7) + '-01') continue;
+    const fed = f / 1000, ez = (e / 1000) * fx1, bj = (bv * 0.1) / fx2;
+    out.push([eom, Math.round(fed + ez + bj), Math.round(fed), Math.round(ez), Math.round(bj)]);
+  }
+  return out;
+}
+async function liquidity() {
+  const s = {};
+  for (const id of ['M2SL', 'WALCL', 'WTREGEN', 'RRPONTSYD', 'ECBASSETSW', 'JPNASSETS', 'DEXUSEU', 'DEXJPUS', 'DFII10']) s[id] = await fredRaw(id);
+  const out = { M2SL: s.M2SL, DFII10: s.DFII10, NETLIQ: netLiquidity(s.WALCL, s.WTREGEN, s.RRPONTSYD), CB_GLOBAL: cbGlobal(s.WALCL, s.ECBASSETSW, s.JPNASSETS, s.DEXUSEU, s.DEXJPUS) };
+  console.log('Liquidität: M2', out.M2SL.length, '| Realzins', out.DFII10.length, '| Nettoliquidität', out.NETLIQ.length, '| Notenbank-Bilanzen', out.CB_GLOBAL.length);
+  return out;
+}
+
 // --- Normaler Lauf: Seed laden, kurzes Fenster nachladen, einmischen
 export async function fetchDaily({ now = new Date() } = {}) {
   const out = { source: 'Yahoo Finance (OHLC), FRED (Reihen)', index: {}, series: {} };
@@ -143,6 +172,7 @@ export async function fetchDaily({ now = new Date() } = {}) {
   out.series.DFF = weekdaysOnly(await fredRaw('DFF'));
   out.series.FEDTARGET = combineTarget(await fredRaw('DFEDTAR'), await fredRaw('DFEDTARU'));
   console.log('FRED DFF', out.series.DFF.length, '| Leitzins-Ziel (Änderungstage)', out.series.FEDTARGET.length);
+  try { Object.assign(out.series, await liquidity()); } catch (e) { console.warn('WARNUNG Liquiditätsreihen:', e.message); }
   // Keine FRED-Reihe, sondern Ereignisse ({ d, eff, kind, unit, from, to, ... }); fehlt die Datei, ist das Overlay gesperrt
   if (existsSync(MARGIN_FILE)) {
     out.series.COMEX_GC_MARGIN = JSON.parse(readFileSync(MARGIN_FILE, 'utf8')).events.sort((a, b) => (a.d < b.d ? -1 : 1));

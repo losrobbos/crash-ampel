@@ -122,6 +122,15 @@ Danach die Seeds prüfen und einchecken (`git add data/seed && git commit`), den
 
 Grenzen: Die Erkennung funktioniert erst seit der CME-Umstellung auf Prozentsätze (13.01.2026), und sie erkennt eine Änderung erst nach Gültigkeit (meist am Folgetag). Ändert Webull seinen Seitenaufbau, bricht sie mit einer Warnung ab. Die CME-Webseite selbst blockt Skripte, ihre öffentlichen SPAN-Dateien (`ftp.cmegroup.com/span/archive`) enden im September 2025. Von Hand kannst du jederzeit Einträge in `events` ergänzen oder automatisch erkannte korrigieren. Overlays lassen sich generell mit `refs: ['GOLD']` auf bestimmte Kurse beschränken (siehe `src/overlays/index.js`).
 
+**Liquidität (für alle Kurse):** Vier Overlays in der Gruppe „Liquidität“, alle aus FRED:
+
+- **Geldmenge M2 (USA)** (`M2SL`): Wachstum zum Vorjahr oder Niveau, Schrumpfphasen schattiert.
+- **Fed-Nettoliquidität**: Fed-Bilanz (`WALCL`) − Konto des Finanzministeriums (`WTREGEN`) − Reverse Repo (`RRPONTSYD`), wöchentlich.
+- **Notenbank-Bilanzen (Fed, EZB, BoJ)**: Summe in Dollar (`WALCL`, `ECBASSETSW`, `JPNASSETS`, umgerechnet mit `DEXUSEU` und `DEXJPUS`). Das ist die frei verfügbare Annäherung an „globale Liquidität“; die globalen M2-Reihen bei FRED wurden 2019 bzw. 2023 eingestellt.
+- **Realzins 10 J. (TIPS)** (`DFII10`): kein Liquiditätsmaß, aber der wichtigste Gegenspieler von Gold.
+
+`daily.mjs` berechnet Nettoliquidität und Bilanzsumme vorab (Reihen `NETLIQ`, `CB_GLOBAL`). Jedes Overlay zeigt eine Regime-Tabelle: An jedem Monatsende wird der gewählte Kurs nach dem damals bekannten Indikatorwert eingeordnet (Veröffentlichungsverzug berücksichtigt), danach folgt die Rendite nach 3 und 12 Monaten. Die 12-Monats-Fenster überlappen, die Ergebnisse sind Hinweise, keine Statistik.
+
 **Einstellungen** stehen oben in `scripts/daily.mjs`: `INDEX` (Symbole und Startdaten), `DAILY_SERIES` (FRED-Reihen), `OVERLAP_DAYS` und `MAX_DIFF`. Mit der Umgebungsvariable `DAILY_SEED_DIR` lässt sich ein anderer Seed-Ordner verwenden.
 
 ## Fehlersuche

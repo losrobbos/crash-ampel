@@ -67,3 +67,39 @@ export function yearStats(bars, prevClose) {
   });
   return { days: bars.length, ret: bars[bars.length - 1][4] / base - 1, hi: [hi[0], hi[2]], lo: [lo[0], lo[3]], dd, ddDay, best, worst, first: bars[0][0], last: bars[bars.length - 1][0] };
 }
+
+// --- Liquiditäts-Overlays: Hilfen für Reihen mit Veröffentlichungsverzug und für Regime-Tabellen
+export const shiftDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// Datum jeder Beobachtung um den Veröffentlichungsverzug verschieben: der Wert erscheint erst, wenn er bekannt war (kein Blick in die Zukunft)
+export const known = (series, lag) => series.map(([d, ...v]) => [shiftDays(d, lag), ...v]);
+// Veränderung gegenüber dem Wert vor `days` Kalendertagen (Prozent oder Differenz), nur wenn ein Vergleichswert in der Nähe liegt
+export function change(series, days, { pct = true, tol = 10 } = {}) {
+  const out = [];
+  for (const [d, v] of series) {
+    const k = idxAt(series, shiftDays(d, -days));
+    if (k < 0 || Math.abs(Date.parse(series[k][0]) - Date.parse(shiftDays(d, -days))) > tol * 864e5) continue;
+    out.push([d, pct ? +((v / series[k][1] - 1) * 100).toFixed(2) : +(v - series[k][1]).toFixed(3)]);
+  }
+  return out;
+}
+// Regime-Tabelle: an jedem Monatsende wird der Kurs einem Regime zugeordnet (classify(d) -> Index in labels oder null);
+// je Regime: Anzahl Monate, Anteil der Zeit, Ø Rendite nach 3 und 12 Monaten, Median 12 Monate, Anteil positiver 12-Monats-Renditen
+export function regimeTable(bars, classify, labels) {
+  const ends = []; bars.forEach((b, i) => { const n = bars[i + 1]; if (!n || n[0].slice(0, 7) !== b[0].slice(0, 7)) ends.push(i); });
+  const g = labels.map(() => ({ n: 0, r3: [], r12: [] })); let total = 0, first = null, lastD = null;
+  for (const i of ends) {
+    const c = classify(bars[i][0]); if (c == null) continue;
+    total++; first ??= bars[i][0]; lastD = bars[i][0]; g[c].n++;
+    const f = forward(bars, i, [63, 252], 0);
+    if (f.r[0] != null) g[c].r3.push(f.r[0]);
+    if (f.r[1] != null) g[c].r12.push(f.r[1]);
+  }
+  const avg = (a) => (a.length ? pct(a.reduce((s, x) => s + x, 0) / a.length) : '–');
+  const med = (a) => { if (!a.length) return '–'; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return pct(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2); };
+  const rows = labels.map((l, k) => [l, String(g[k].n), total ? `${fnum((g[k].n / total) * 100, 0)} %` : '–', avg(g[k].r3), avg(g[k].r12), med(g[k].r12), g[k].r12.length ? `${fnum((g[k].r12.filter((x) => x > 0).length / g[k].r12.length) * 100, 0)} %` : '–']);
+  return {
+    rows, first, last: lastD,
+    columns: ['Regime', 'Monate', 'Anteil', 'Ø 3 Mon.', 'Ø 12 Mon.', 'Median 12 Mon.', '12 Mon. positiv'],
+    groups: [{ label: '', span: 3 }, { label: 'Kurs danach (ab Monatsende)', span: 4 }],
+  };
+}
