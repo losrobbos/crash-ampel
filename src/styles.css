@@ -39,6 +39,7 @@ th:first-child,td:first-child{text-align:left}th{font-size:.85rem;color:var(--mu
 .nav a:focus-visible{outline:3px solid #1d5fa8;outline-offset:2px}
 .guide h2{margin:48px 0 16px;font-size:1.6rem}
 .guide h3{font-family:Charter,"Iowan Old Style",Georgia,serif;font-size:1.25rem;margin:0 0 6px}
+.guide h3.grp{margin:32px 0 12px;font:600 .8rem system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .guide h3 small{font:400 .85rem system-ui,sans-serif;color:var(--mute);margin-left:8px}
 .lead{color:var(--mute);max-width:68ch}
 .prose p,.prose ul{max-width:68ch}
