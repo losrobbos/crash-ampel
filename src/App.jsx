@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { COLORS, LABEL, fredUrl, evaluate, backtest } from './engine.js';
+import { COLORS, LABEL, fredUrl, rate, backtest } from './engine.js';
 import { idxAt } from './chart/utils.js';
 import PriceChart from './chart/PriceChart.jsx';
 
@@ -140,9 +140,9 @@ export default function AmpelPage({ cfg }) {
     fetch(import.meta.env.BASE_URL + cfg.dataFile).then((r) => { if (!r.ok) throw 0; return r.json(); }).then(setData).catch(() => setErr(true));
   }, [cfg.dataFile]);
   const today = data ? data.updated.slice(0, 10) : null;
-  const live = useMemo(() => data && evaluate(cfg, data.series, today), [data, cfg, today]);
+  const live = useMemo(() => data && rate(cfg, data.series, today), [data, cfg, today]);
   // Rückblick: dieselbe Auswertung wie im Backtest, nur für den gewählten Tag; Reihen werden auf diesen Tag gekürzt (Datenbasis, Verlauf)
-  const past = useMemo(() => (data && asOf ? evaluate(cfg, data.series, asOf) : null), [data, cfg, asOf]);
+  const past = useMemo(() => (data && asOf ? rate(cfg, data.series, asOf) : null), [data, cfg, asOf]);
   const series = useMemo(() => (data && asOf ? Object.fromEntries(Object.entries(data.series).map(([k, v]) => [k, v.slice(0, idxAt(v, asOf) + 1)])) : data && data.series), [data, asOf]);
   const now = asOf && past ? past : live;
   const pick = (pt) => { if (pt && pt.c != null) setAsOf(bt && pt.d === bt.strip.at(-1).d ? null : pt.d); }; // Klick auf den letzten Punkt = aktueller Stand
@@ -182,7 +182,7 @@ export default function AmpelPage({ cfg }) {
       {asOf && (
         <div className="asof" role="status">
           <span className="when">Rückblick: <b>{dfmt(asOf)}</b></span>
-          <span className="now"><i className="dot" style={{ background: COLORS[now.overall] }} /> {cfg.verdicts[now.overall]} · Score {fmt(now.score)}</span>
+          <span className="now"><i className="dot" style={{ background: COLORS[now.overall] }} /> {cfg.verdicts[now.overall]} · Score {fmt(now.score)}{now.pending && <> · Entwarnung ausstehend</>}</span>
           <span className="mini-dots" aria-label="Einzelne Indikatoren">{now.rows.map((r) => <i key={r.i.id} className={`dot${r.i.info ? ' info' : ''}`} style={{ background: COLORS[r.lv] }} title={`${r.i.name}: ${LABEL[r.lv]}${r.i.info ? ' (nur Info)' : ''}`} />)}</span>
           <span className="acts">
             <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Indikatoren ansehen ↑</button>
@@ -195,6 +195,7 @@ export default function AmpelPage({ cfg }) {
         <div>
           <h1>{cfg.verdicts[now.overall]}</h1>
           <p>Gewichteter Score {fmt(now.score)} von 2,00 · {asOf ? <>Rückblick auf den {dfmt(asOf)}</> : <>Datenstand {today}</>}</p>
+          {now.pending && <p className="pending"><i className="dot" style={{ background: COLORS[now.raw] }} /> Entwarnung steht aus: Allein diese Woche wäre die Ampel {LABEL[now.raw]}. Sie wechselt erst, wenn die bessere Farbe {cfg.score.confirm} Wochen in Folge vorliegt.</p>}
         </div>
       </header>
 

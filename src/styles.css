@@ -6,6 +6,7 @@ h1,h2,.val{font-family:Charter,"Iowan Old Style",Georgia,serif;font-weight:700;m
 h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.1}
 header{display:flex;gap:32px;align-items:center;margin-bottom:40px}
 header p{margin:8px 0 0;color:var(--mute)}
+header p.pending{max-width:60ch;font-size:.92em}header p.pending .dot{width:10px;height:10px;margin-right:4px;vertical-align:-1px}
 .light{display:flex;flex-direction:column;gap:12px;padding:16px;background:#141b24;border-radius:48px;flex:none}
 .light i{display:block;width:64px;height:64px;border-radius:50%;background:#2c3644}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:48px}

@@ -82,7 +82,8 @@ Alles Wichtige steht in `src/ampel/aktien.js`:
 - `t: [gelb, rot]` sind die Schwellen je Indikator
 - `dir` gibt die Richtung an (1 = höher ist schlechter, -1 = niedriger ist schlechter)
 - `w` ist das Gewicht (Summe muss nicht 1 sein, es wird normiert)
-- Gesamtfarbe: Score unter 0,5 grün, bis 1,2 gelb, darüber rot (in der Funktion `evaluate`)
+- Gesamtfarbe: Score unter 0,5 grün, bis 1,2 gelb, darüber rot (`SCORE` in `src/ampel/aktien.js`, berechnet in `evaluate`)
+- Bestätigung: `SCORE.confirm` (Standard 2) – die Ampel zeigt die schlechteste Farbe der letzten 2 Wochen. Verschlechterung wirkt sofort, Entwarnung erst nach 2 Wochen in Folge (Funktion `rate`). Das verhindert einzelne Grün-Wochen mitten in Gelb-Phasen, etwa wenn nur der VIX knapp unter 20 fällt. `1` schaltet die Regel ab.
 - `lag` je Indikator: Veröffentlichungsverzug in Tagen. Ein Wert zählt im Backtest erst ab seinem Erscheinungstag (NFCI 5, St. Louis 6, Erstanträge 5).
 - Backtest-Fenster: Parameter `H` (Standard 26 Wochen) in `backtest`
 

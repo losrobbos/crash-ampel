@@ -25,11 +25,25 @@ export function evaluate(cfg, series, date) {
   return { rows, score, overall };
 }
 
+// Gesamt-Ampel mit Bestätigung: Sie zeigt die schlechteste Farbe der letzten cfg.score.confirm Wochen.
+// Verschlechterung wirkt sofort, Entwarnung erst, wenn die bessere Farbe so viele Wochen in Folge vorliegt.
+// raw = Farbe allein dieser Woche, pending = Entwarnung steht noch aus
+export function rate(cfg, series, date) {
+  const ev = evaluate(cfg, series, date);
+  if (!ev) return null;
+  let overall = ev.overall;
+  for (let k = 1; k < (cfg.score.confirm || 1); k++) {
+    const p = evaluate(cfg, series, shiftDays(date, -7 * k));
+    if (p) overall = Math.max(overall, p.overall);
+  }
+  return { ...ev, raw: ev.overall, overall, pending: overall > ev.overall };
+}
+
 // Wochenreihe: wie entwickelte sich der Index in den nächsten H Wochen je Ampelfarbe?
 export function backtest(cfg, px, series, H = 26) {
   const strip = [], B = [0, 1, 2].map(() => ({ n: 0, r: 0, w: 0, d: 0 }));
   px.forEach(([d, p], n) => {
-    const ev = evaluate(cfg, series, d);
+    const ev = rate(cfg, series, d);
     strip.push({ d, p, c: ev ? ev.overall : null });
     if (ev && n + H < px.length) {
       let w = 0; for (let k = 1; k <= H; k++) w = Math.min(w, px[n + k][1] / p - 1);
