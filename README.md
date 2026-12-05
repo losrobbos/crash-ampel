@@ -135,6 +135,40 @@ Grenzen: Die Erkennung funktioniert erst seit der CME-Umstellung auf Prozentsät
 
 **Einstellungen** stehen oben in `scripts/daily.mjs`: `INDEX` (Symbole und Startdaten), `DAILY_SERIES` (FRED-Reihen), `OVERLAP_DAYS` und `MAX_DIFF`. Mit der Umgebungsvariable `DAILY_SEED_DIR` lässt sich ein anderer Seed-Ordner verwenden.
 
+## Score-Export
+
+Die wöchentliche Score-Reihe der Ampel lässt sich als Datei exportieren, etwa um eigene Handelsregeln zu testen:
+
+    npm run export:score
+
+Das Skript `scripts/export-score.mjs` liest `public/data-aktien.json` (vorher `npm run fetch`) und rechnet jede Woche mit derselben Konfiguration und Engine wie die Seite, also mit Bestätigungsregel, Veröffentlichungsverzug und Sicherheitsregel. Ergebnis: `export/ampel-score.csv` (Komma als Trennzeichen, Dezimalpunkt, UTF-8). Der Ordner `export/` ist nicht im Repo.
+
+Optionen nach `--`, z. B. `npm run export:score -- --json --confirm 1`:
+
+| Option | Wirkung |
+|---|---|
+| `--json` | JSON statt CSV (`export/ampel-score.json`) mit `meta` (Schwellen, Gewichte, Verzug je Indikator) und `rows` |
+| `--excel` | CSV für deutsches Excel: Semikolon, Dezimalkomma, Kennung für Umlaute |
+| `--confirm N` | andere Bestätigungsregel (1 = aus), ohne die Konfiguration zu ändern |
+| `--info` | zusätzlich die Info-Indikatoren (Zinskurve, EPU, VIX-Zeitstruktur …) |
+| `--out <pfad>` | anderer Zielort |
+
+Spalten, eine Zeile je Wochenschluss ab 1990:
+
+| Spalte | Inhalt |
+|---|---|
+| `date` | Wochenschluss |
+| `spx`, `ndx` | Schlusskurse S&P 500 und NASDAQ 100 (ohne Dividenden) |
+| `score` | gewichteter Score dieser Woche (0 bis 2) |
+| `color_raw` | Farbe allein dieser Woche: 0 = Grün, 1 = Gelb, 2 = Rot |
+| `color` | Farbe mit Bestätigungsregel, so wie die Ampel sie zeigt |
+| `pending` | 1 = Entwarnung steht aus |
+| `weight` | Summe der Gewichte der vorhandenen Score-Indikatoren (fehlende Reihen sind herausgerechnet) |
+| `lv_<ID>` | Farbe je Indikator, leer wenn die Reihe fehlt |
+| `v_<ID>` | Wert je Indikator, so wie er am Datum bekannt war |
+
+Künftige Renditen stehen bewusst nicht in der Datei, damit eine Strategie nicht versehentlich in die Zukunft schaut: Das Signal einer Zeile gilt frühestens ab der Folgewoche. NFCI-Werte werden nachträglich revidiert, die Reihe ist im Rückblick also etwas zu gut.
+
 ## Fehlersuche
 
 | Problem | Ursache / Lösung |

@@ -10,6 +10,7 @@ Frühwarn-App für Aktien (S&P 500, NASDAQ 100) und Gold: React 18 + Vite, stati
   2. `scripts/aktien.mjs` → `public/data-aktien.json` (Wochendaten für Ampel und Backtest).
   3. `scripts/daily.mjs` → `public/data-daily.json` (Tageskurse SPX/NDX/GOLD aus Seeds + Nachladen, FRED-Reihen, Liquidität, Margin-Liste).
   Jeder Job schreibt seine Datei unabhängig; `public/data*.json` ist nicht im Repo.
+- **Score-Export** `npm run export:score` → `scripts/export-score.mjs` (CSV/JSON nach `export/`, nutzt `rate()` aus `src/engine.js`).
 - **Seeds** `data/seed/*-daily.json` (eingecheckt): lange Kurshistorie, einmalig per `npm run daily:seed`. Gold = Yahoo `GC=F`, erst ab 29.08.2000 verfügbar.
 - **Ampel-Konfiguration** `src/ampel/aktien.js` (Indikatoren, Schwellen, Gewichte, `SCORE`), Texte in `src/ampel/aktien.guide.js`, Berechnung in `src/engine.js`.
 - **Overlays** `src/overlays/*.overlay.js` werden per `import.meta.glob` automatisch registriert und erscheinen im Signal-Chart **und** in der Anleitung. Vertrag siehe Kommentar in `src/overlays/index.js`: `needs` (Reihen in data-daily.json), `refs` (optional, z. B. `['GOLD']` = nur bei Gold), `explain`/`sources` (Anleitung), `params`, `compute()` → markers/spans/panel/table.
