@@ -8,6 +8,7 @@ const COLOR = '#2a7f62', LAG = 55; // Tage ab Monatsanfang bis zur Veröffentlic
 export default {
   id: 'm2', label: 'Geldmenge M2 (USA)', group: 'Liquidität', order: 60, defaultOn: false, color: COLOR,
   about: 'US-Geldmenge M2: Wachstum zum Vorjahr; Tabelle zeigt die Kursentwicklung je nach Geldmengenwachstum.',
+  explain: "Das Panel zeigt das Wachstum der US-Geldmenge M2 zum Vorjahr (oder das Niveau), schrumpfende Phasen sind schattiert. Die Regime-Tabelle ordnet jedes Monatsende nach dem damals veröffentlichten Wachstum ein und zeigt die Kursentwicklung danach. So lässt sich prüfen, ob mehr Geld tatsächlich höhere Kurse bedeutete.",
   needs: ['M2SL'],
   params: [
     { key: 'yoy', label: 'Wachstum zum Vorjahr zeigen (sonst Niveau in Bio. USD)', type: 'bool', def: true },

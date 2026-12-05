@@ -7,6 +7,7 @@ const COLOR = '#1d5fa8';
 export default {
   id: 'inversion', label: 'Zinskurven-Inversion', group: 'Zinsen', order: 20, defaultOn: false, color: COLOR,
   about: 'Schattiert Zeiträume, in denen der Zins-Abstand 10 Jahre minus 3 Monate unter der Schwelle liegt (Standard 0 = invertiert).',
+  explain: "Schattiert sind Phasen, in denen zehnjährige Staatsanleihen weniger rentieren als dreimonatige. Die Inversion ging vielen Rezessionen voraus, aber mit sehr unterschiedlichem Vorlauf, und 2022 bis 2024 folgte keine. Die Tabelle zeigt die Kursentwicklung nach Beginn und Ende jeder Inversion.",
   needs: ['T10Y3M'],
   params: [
     { key: 'threshold', label: 'Schwelle (Prozentpunkte)', min: -3, max: 3, step: 0.1, def: 0, presets: [-0.5, 0, 0.5] },

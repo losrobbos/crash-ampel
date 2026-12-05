@@ -8,6 +8,8 @@ const fp = (x, d = 2) => (x >= 0 ? '+' : '−') + fnum(Math.abs(x), d);
 export default {
   id: 'fed-rate', label: 'Fed-Leitzins', group: 'Zinsen', order: 25, defaultOn: false, color: COLOR,
   about: 'Zeigt den Leitzins der Fed und markiert Zinserhöhungen (▲) und Zinssenkungen (▼).',
+  explain: "Das Panel zeigt den effektiven Leitzins, die Marker die Änderungen des Zinsziels (▲ Erhöhung, ▼ Senkung). Die Tabelle fasst aufeinanderfolgende Schritte in dieselbe Richtung zu Zinszyklen zusammen und zeigt die Kursentwicklung danach.",
+  sources: [["DFF", "https://fred.stlouisfed.org/series/DFF"], ["DFEDTAR", "https://fred.stlouisfed.org/series/DFEDTAR"], ["DFEDTARU", "https://fred.stlouisfed.org/series/DFEDTARU"]],
   needs: ['DFF', 'FEDTARGET'],
   params: [
     { key: 'marks', label: 'Zinsschritte markieren', type: 'bool', def: true },

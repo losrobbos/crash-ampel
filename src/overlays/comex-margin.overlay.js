@@ -11,6 +11,8 @@ const SURE = { hoch: '', mittel: ' · Quelle: mittlere Sicherheit', niedrig: ' �
 export default {
   id: 'comex-margin', label: 'COMEX-Margins', group: 'Terminmarkt', order: 50, defaultOn: true, color: COLOR,
   about: 'Margin-Änderungen der CME für den Gold-Future (ausgewählte Episoden). Ring = Serie von Erhöhungen in kurzer Zeit.',
+  explain: "▲ und ▼ markieren Erhöhungen und Senkungen der Sicherheitsleistung für den Gold-Future am Tag der Bekanntgabe, ein Ring eine Serie von Erhöhungen in kurzer Zeit. Erhöhungen zwingen gehebelte Anleger, Geld nachzuschießen oder Positionen zu schließen, und kamen mehrfach kurz vor oder nach einem Hoch (2008, 2011, 2026). Die Liste umfasst ausgewählte Episoden; neue Änderungen werden über Webull erkannt.",
+  sources: [["Aktuelle Gold-Margins bei der CME", "https://www.cmegroup.com/markets/metals/precious/gold.margins.html"]],
   needs: ['COMEX_GC_MARGIN'],
   refs: ['GOLD'],
   params: [

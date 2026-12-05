@@ -7,6 +7,8 @@ const COLOR = '#7a4fb0', LAG = 7; // BoJ veröffentlicht Anfang des Folgemonats
 export default {
   id: 'cb-global', label: 'Notenbank-Bilanzen (Fed, EZB, BoJ)', group: 'Liquidität', order: 62, defaultOn: false, color: COLOR,
   about: 'Bilanzsummen von Fed, EZB und Bank of Japan in Dollar: Annäherung an die globale Liquidität.',
+  explain: "Summe der Bilanzen von Fed, EZB und Bank of Japan in Dollar, die beste frei verfügbare Annäherung an „globale Liquidität“ (die globalen M2-Reihen bei FRED wurden eingestellt). Wechselkurse wirken mit: Ein schwacher Dollar lässt die Summe steigen. Die Regime-Tabelle unterscheidet nach dem Wachstum zum Vorjahr.",
+  sources: [["WALCL", "https://fred.stlouisfed.org/series/WALCL"], ["ECBASSETSW", "https://fred.stlouisfed.org/series/ECBASSETSW"], ["JPNASSETS", "https://fred.stlouisfed.org/series/JPNASSETS"], ["DEXUSEU", "https://fred.stlouisfed.org/series/DEXUSEU"], ["DEXJPUS", "https://fred.stlouisfed.org/series/DEXJPUS"]],
   needs: ['CB_GLOBAL'],
   params: [
     { key: 'yoy', label: 'Wachstum zum Vorjahr zeigen (sonst Niveau je Notenbank)', type: 'bool', def: true },

@@ -7,6 +7,7 @@ const COLOR = '#6b7684';
 export default {
   id: 'nber', label: 'US-Rezessionen (NBER)', group: 'Konjunktur', order: 30, defaultOn: false, color: COLOR,
   about: 'Schattiert die vom NBER datierten US-Rezessionen (Monat nach dem Konjunkturhoch bis zum Konjunkturtief).',
+  explain: "Schattiert sind die offiziellen US-Rezessionen. Das NBER datiert sie erst im Nachhinein, oft Monate später. Sie taugen deshalb nicht als Warnsignal, sondern als Hintergrund, um andere Signale einzuordnen.",
   needs: ['USREC'],
   params: [],
   compute({ series, px }) {

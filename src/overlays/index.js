@@ -4,6 +4,7 @@
 // {
 //   id, label, group, order, defaultOn, color,      // Anzeige und Reihenfolge
 //   about,                                          // Kurzbeschreibung (ein Satz)
+//   explain?, sources?: [[label, url]],             // Anleitung: Erklärung (2–3 Sätze) und Quellen-Links (ohne sources: FRED-Links aus needs)
 //   needs: ['VIXCLS_MAX'],                          // Datenreihen in data-daily.json, ohne sie ist das Overlay gesperrt
 //   refs?: ['GOLD'],                                // optional: nur bei diesen Kursen der Signal-Seite sichtbar (ohne refs: bei allen)
 //   params: [{ key, label, min, max, step, def, presets? }, { key, label, type: 'bool', def }],

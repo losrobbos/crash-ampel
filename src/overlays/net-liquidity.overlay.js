@@ -7,6 +7,8 @@ const COLOR = '#1f6fb2', LAG = 1; // Stand Mittwoch, veröffentlicht Donnerstag
 export default {
   id: 'net-liquidity', label: 'Fed-Nettoliquidität', group: 'Liquidität', order: 61, defaultOn: false, color: COLOR,
   about: 'Fed-Bilanz minus Konto des Finanzministeriums minus Reverse Repo: Zentralbankgeld, das im Markt ankommt.',
+  explain: "Fed-Bilanz minus Konto des Finanzministeriums minus Reverse Repo, wöchentlich in Billionen Dollar. Die Größe misst, wie viel Zentralbankgeld tatsächlich im Markt ankommt, und wird vor allem bei Aktien beachtet. Die Regime-Tabelle unterscheidet steigende, seitwärts laufende und fallende Phasen.",
+  sources: [["WALCL", "https://fred.stlouisfed.org/series/WALCL"], ["WTREGEN", "https://fred.stlouisfed.org/series/WTREGEN"], ["RRPONTSYD", "https://fred.stlouisfed.org/series/RRPONTSYD"]],
   needs: ['NETLIQ'],
   params: [
     { key: 'weeks', label: 'Trend: Veränderung über (Wochen)', min: 4, max: 52, step: 1, def: 13, presets: [4, 13, 26] },
