@@ -33,6 +33,17 @@ export function vixTs(vix, vix3m) {
   const m = new Map(vix);
   return weekly(vix3m.filter(([d]) => m.has(d)).map(([d, v]) => [d, +(m.get(d) / v).toFixed(3)]));
 }
+// VIX-Dauerstress: Ø der täglichen VIX-Schlusskurse der letzten 65 Handelstage (rund 3 Monate) je Woche.
+// Seit 1990 war ein Schnitt zwischen 20 und 25 gefährlicher als ein kurzer Ausschlag: Rückgang ≥ 10 % in 26 Wochen in 30 bis 49 % der Wochen statt 19 %.
+export const VIX_AVG_DAYS = 65;
+export function vixAvg(raw, weeks, n = VIX_AVG_DAYS) {
+  const out = []; let j = -1, sum = 0;
+  for (const [d] of weeks) {
+    while (j + 1 < raw.length && raw[j + 1][0] <= d) { j++; sum += raw[j][1]; if (j >= n) sum -= raw[j - n][1]; }
+    if (j + 1 >= n) out.push([d, +(sum / n).toFixed(2)]);
+  }
+  return out;
+}
 // SENT-END
 
 // REC-BEGIN
@@ -65,6 +76,7 @@ export async function fetchAktien() {
     ...FRED.map(async (id) => { series[id] = await fred(id); console.log('FRED', id, series[id].length); }),
     ...Object.entries(INDEX).map(async ([k, s]) => { prices[k] = await yahoo(s); console.log('Yahoo', k, prices[k].length); }),
   ]);
+  series.VIX_MA65 = vixAvg(vixRaw, series.VIXCLS); console.log('VIX-Schnitt 65 Tage', series.VIX_MA65.length);
   const rp = recProb(spreadRaw, series.T10Y3M); series.T10Y3M_MM = rp.mm; series.REC_PROB = rp.p; // Ø Spread und Wahrscheinlichkeit
   // Info-Indikatoren: fehlen sie (Abruf scheitert), rechnet die Ampel ohne sie weiter
   try { series.EPU_REL = epuRel(await fredRaw('USEPUINDXD')); console.log('FRED USEPUINDXD', series.EPU_REL.length); } catch (e) { console.warn('EPU nicht verfügbar:', e.message); }

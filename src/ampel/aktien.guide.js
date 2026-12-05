@@ -29,7 +29,13 @@ export const text = {
     kat: 'Marktstimmung', timing: 'Bestätigend',
     was: 'Der CBOE-Volatilitätsindex misst die Schwankung, die der Optionsmarkt für den S&P 500 in den nächsten 30 Tagen erwartet, das „Angstbarometer".',
     warum: 'Er zeigt direkt, wie nervös der Markt ist, und reagiert sofort. Damit bestätigt er akute Stressphasen schnell.',
-    lesen: 'Er ist ein Bestätigungs-, kein Frühwarnsignal: Vor Crashs steht er oft noch niedrig. Deshalb zählt er weniger als der NFCI, der das Fundament der Ampel bildet. Auf der Signal-Seite markiert das Overlay „VIX-Schwelle“ Panikspitzen, die oft nahe am Kurstief lagen.',
+    lesen: 'Er ist ein Bestätigungs-, kein Frühwarnsignal: Vor Crashs steht er oft noch niedrig. Deshalb zählt er weniger als der NFCI, der das Fundament der Ampel bildet. Wie lange die Nervosität schon anhält, zeigt der VIX-Dauerstress. Auf der Signal-Seite markiert das Overlay „VIX-Schwelle“ Panikspitzen, die oft nahe am Kurstief lagen.',
+  },
+  VIX_MA65: {
+    kat: 'Marktstimmung', timing: 'Anhaltender Stress, teils früh, oft bestätigend',
+    was: 'Der Durchschnitt der täglichen VIX-Schlusskurse über die letzten 65 Handelstage, also rund drei Monate. Er zeigt nicht, wie nervös der Markt heute ist, sondern wie lange die Nervosität schon anhält.',
+    warum: 'Ein einzelner VIX-Ausschlag ist oft schnell vorbei. Liegt der Schnitt dagegen über Wochen erhöht, steht der Markt unter Dauerstress, wie 2000 bis 2002 oder 2022. Seit 1990 folgte bei einem Schnitt zwischen 20 und 25 in 30 bis 49 % der Wochen ein Rückgang von mindestens 10 % innerhalb von 26 Wochen, sonst in 19 %. In Wochen, in denen die Ampel ohne diesen Indikator grün war, stieg dieses Risiko von 11 auf 30 %. Besonders tückisch ist die Lage, wenn der aktuelle VIX schon wieder unter 20 liegt, der Schnitt aber noch darüber: Dann sah der Markt erholt aus, war es aber oft nicht.',
+    lesen: 'Gelb ab 20, Rot ab 25. Er ergänzt den aktuellen VIX und ersetzt ihn nicht. Ein Schnitt über 30 kam meist erst nach einem Absturz zustande und lag historisch eher nahe am Tief (Ø Ertrag in 26 Wochen danach rund +13 %). Die Karte bleibt dann trotzdem rot, die Ampel ist in solchen Lagen ohnehin meist rot. Der Indikator bestätigt oft und warnt seltener früh: Von zwölf Phasen über 20 seit 1990 begannen nur vier nahe am Markthoch. Die Schwellen sind im Rückblick gewählt, und die Auswertung beruht auf wenigen Phasen.',
   },
   REC_PROB: {
     kat: 'Konjunktur', timing: 'Frühindikator (Umrechnung der Zinskurve)',
@@ -41,7 +47,7 @@ export const text = {
     kat: 'Nachrichtenlage', timing: 'Früh bei politischen Schocks, nur Info',
     was: 'Der Economic Policy Uncertainty Index (Baker, Bloom, Davis) zählt täglich, wie oft große US-Zeitungen Unsicherheit über Wirtschaftspolitik beschreiben. Die Ampel vergleicht den Schnitt der letzten 14 Tage mit dem Median der letzten 26 Wochen: 1,0 ist normal, 2,0 doppelt so viel Unsicherheit wie üblich.',
     warum: 'Schocks wie Zollankündigungen, Kriege oder Haushaltsstreit treffen den Markt oft, bevor Kredit- oder Arbeitsmarktdaten reagieren. Die Zeitungslage zeigt diese Stimmung direkt und ergänzt die Finanzindikatoren um die Nachrichten.',
-    lesen: 'Ab 2,0 (Rot) erscheint über den Karten der Hinweis „Bedrohungslage erhöht“, ab 1,5 ist die Karte gelb. Seit 1990 war nach einem Wert ab 2,0 das Risiko eines Rückgangs von mindestens 10 % in 13 Wochen gut doppelt so hoch wie sonst, in Wochen mit grüner Ampel gut dreimal so hoch. Die Treffer sind aber selten und es gibt Fehlalarme: Auch Wahlen und Haushaltsstreit lösen aus (etwa November 2024), und von rund 23 Spitzen seit 1990 folgte nur wenigen ein echter Crash (2000/01, 2008, 2025). 2025 stand der Wert Ende Januar schon über 1,8, bei einem VIX von 16 und grüner Ampel. Bei Corona 2020 kam er zu spät (3,1 erst am 20. März, nach −27 %), und für den Rückgang Ende 2018 zeigte er nichts. Die Schwellen sind Startwerte.',
+    lesen: 'Ab 2,0 (Rot) erscheint über den Karten der Hinweis „Bedrohungslage erhöht“, ab 1,5 ist die Karte gelb. Seit 1990 war nach einem Wert ab 2,0 das Risiko eines Rückgangs von mindestens 10 % in 13 Wochen gut doppelt so hoch wie sonst, in Wochen mit grüner Ampel gut viermal so hoch. Die Treffer sind aber selten und es gibt Fehlalarme: Auch Wahlen und Haushaltsstreit lösen aus (etwa November 2024), und von rund 23 Spitzen seit 1990 folgte nur wenigen ein echter Crash (2000/01, 2008, 2025). 2025 stand der Wert Ende Januar schon über 1,8, bei einem VIX von 16 und grüner Ampel. Bei Corona 2020 kam er zu spät (3,1 erst am 20. März, nach −27 %), und für den Rückgang Ende 2018 zeigte er nichts. Die Schwellen sind Startwerte.',
   },
   VIX_TS: {
     kat: 'Marktstimmung', timing: 'Schnell, eher bestätigend (nur Info)',
