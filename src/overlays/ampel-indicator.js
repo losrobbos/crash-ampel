@@ -6,7 +6,8 @@ import { dfmt, fnum, idxAt, known, shiftDays, regimeTable } from '../chart/utils
 // gleiche Schwellen und Farbregeln wie auf der Ampel-Seite. Die Reihen kommen fertig berechnet aus data-aktien.json (Wochenwerte).
 // Keine eigene *.overlay.js-Datei, damit import.meta.glob sie nicht als Overlay registriert.
 //
-// id: Indikator-ID in der Ampel-Konfiguration; o: Anzeige (label?, group, order, color, about, explain, step, sources?, decimals?)
+// id: Indikator-ID in der Ampel-Konfiguration; o: Anzeige (label?, group, order, color, about, explain, step, sources?, decimals?,
+// axisMax? = voreingestellte Obergrenze der Achse bei extremen Ausreißern, z. B. Erstanträge 2020)
 export function ampelOverlay(id, o) {
   const ind = cfg.indicators.find((i) => i.id === id);
   if (!ind) throw new Error(`Ampel-Indikator ${id} fehlt in src/ampel/aktien.js`);
@@ -26,6 +27,8 @@ export function ampelOverlay(id, o) {
       { key: 'shadeRed', label: 'Rot-Phasen schattieren', type: 'bool', def: true },
       { key: 'shadeYellow', label: 'Gelb-Phasen schattieren', type: 'bool', def: false },
       { key: 'marks', label: 'Beginn jeder Rot-Phase markieren', type: 'bool', def: true },
+      // Nur bei Reihen mit extremen Ausreißern (o.axisMax): Obergrenze der Achse, 0 = automatisch; ändert keine Farbe und keine Tabelle
+      ...(o.axisMax ? [{ key: 'axisMax', label: `Achse bis${unit ? ` (${unit.trim()})` : ''}, 0 = automatisch`, min: 0, max: o.axisMax * 50, step: o.axisMax / 10, def: o.axisMax, presets: [0, o.axisMax, o.axisMax * 2] }] : []),
     ],
     compute({ series, bars }, p) {
       // Wert erst ab dem Tag der Veröffentlichung (wie in der Ampel), Farbe einschließlich Anstiegsregel
@@ -53,7 +56,7 @@ export function ampelOverlay(id, o) {
       return {
         spans, markers,
         panel: {
-          label: `${o.label || ind.name}${unit ? ` (${unit.trim()})` : ''}`, series: s, hold: 10, color: o.color, decimals: dec,
+          label: `${o.label || ind.name}${unit ? ` (${unit.trim()})` : ''}`, series: s, hold: 10, color: o.color, decimals: dec, max: p.axisMax || undefined,
           // Beschriftung der Gelb-Linie auf der Seite zur grünen Zone, damit sie sich nicht mit der Rot-Beschriftung überdeckt
           lines: [{ v: t[0], label: `Gelb ${fnum(t[0], dec)}`, color: COLORS[1], below: ind.dir > 0 }, { v: t[1], label: `Rot ${fnum(t[1], dec)}`, color: COLORS[2], below: ind.dir < 0 }],
         },

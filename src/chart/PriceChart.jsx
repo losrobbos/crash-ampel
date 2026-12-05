@@ -71,8 +71,14 @@ function useShapes(strip, overlays, mode) {
 function Panel({ p, g, h, handlers }) {
   const extra = p.extra || [], vs = [...p.vals, ...extra.flatMap((e) => e.vals)].filter((v) => v != null), lines = p.lines || [];
   const dmin = Math.min(...vs, ...lines.map((l) => l.v)), dmax = Math.max(...vs, ...lines.map((l) => l.v)), pad = (dmax - dmin) * 0.05;
-  const lo = p.min ?? dmin - pad, hi = p.min != null ? dmax * 1.05 || 1 : dmax + pad;
-  const T = 18, B = PANEL_H - 8, y = (v) => T + (1 - (v - lo) / (hi - lo || 1)) * (B - T);
+  // p.max: Obergrenze der Achse (nur Darstellung). Werte darüber werden am oberen Rand abgeschnitten und je Ausreißer-Phase mit ▲ und Höchstwert markiert;
+  // Info-Leiste und Titel zeigen weiter den echten Wert
+  const clip = p.max != null && dmax > p.max, top = clip ? p.max : dmax;
+  const lo = p.min ?? Math.min(dmin, top) - (top - Math.min(dmin, top)) * 0.05, hi = clip ? p.max : p.min != null ? dmax * 1.05 || 1 : dmax + pad;
+  const T = 18, B = PANEL_H - 8, y = (v) => T + (1 - (Math.min(v, hi) - lo) / (hi - lo || 1)) * (B - T);
+  const peaks = []; // zusammenhängende Läufe über der Obergrenze: Index und Wert des Höchstpunkts
+  if (clip) p.vals.forEach((v, i) => { if (v == null || v <= hi) return; const l = peaks[peaks.length - 1]; if (l && l.end === i - 1) { l.end = i; if (v > l.v) { l.v = v; l.i = i; } } else peaks.push({ i, v, end: i }); });
+  const big = (v) => v.toLocaleString('de-DE', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : p.decimals ?? 1 });
   const segsOf = (vals) => {
     const segs = []; let cur = [];
     vals.forEach((v, i) => { if (v == null) { if (cur.length) segs.push(cur); cur = []; } else cur.push(`${g.x(i).toFixed(1)},${y(v).toFixed(1)}`); });
@@ -83,7 +89,7 @@ function Panel({ p, g, h, handlers }) {
   const title = hv != null ? `${p.label}: ${fnum(hv, p.decimals ?? 1)}` : p.label;
   let lx = 6 + title.length * 6.4 + 16; // Legende der zusätzlichen Linien hinter dem Titel
   return (
-    <svg viewBox={`0 0 ${W} ${PANEL_H}`} className="chart panel" role="img" aria-label={`${p.label}: Verlauf mit Schwellenlinie`} {...handlers}>
+    <svg viewBox={`0 0 ${W} ${PANEL_H}`} className="chart panel" role="img" aria-label={`${p.label}: Verlauf mit Schwellenlinie${clip ? `, Achse bis ${big(hi)} begrenzt` : ''}`} {...handlers}>
       <text x="6" y="12" fontSize="12" fill="#5a6676">{title}</text>
       {extra.map((e, k) => { const ev = h != null ? e.vals[h] : null, t = `— ${e.label}${ev != null ? `: ${fnum(ev, p.decimals ?? 1)}` : ''}`, x0 = lx; lx += t.length * 6.4 + 12; return <text key={k} x={x0} y="12" fontSize="12" fill={e.color || INK}>{t}</text>; })}
       {lines.map((l, k) => (
@@ -93,6 +99,12 @@ function Panel({ p, g, h, handlers }) {
         </g>
       ))}
       {segsOf(p.vals).map((s, k) => <polyline key={k} points={s.join(' ')} fill="none" stroke={p.color || INK} strokeWidth="1.3" />)}
+      {peaks.map((k) => { const x = g.x(k.i), right = x > W - 90; return (
+        <g key={k.i}>
+          <polygon points={`${x},${T - 5} ${x + 5},${T + 3} ${x - 5},${T + 3}`} fill={p.color || INK}><title>{`Abgeschnitten: Höchstwert ${big(k.v)}`}</title></polygon>
+          <text x={right ? x - 8 : x + 8} y={T + 3} fontSize="11" fill={p.color || INK} textAnchor={right ? 'end' : 'start'}>bis {big(k.v)}</text>
+        </g>
+      ); })}
       {extra.map((e, j) => segsOf(e.vals).map((s, k) => <polyline key={`${j}-${k}`} points={s.join(' ')} fill="none" stroke={e.color || INK} strokeWidth="1.3" strokeDasharray={e.dash} />))}
       {h != null && (
         <g pointerEvents="none">

@@ -11,7 +11,7 @@
 //   compute({ series, px }, params) -> {
 //     markers?: [{ d, kind: 'ring' | 'dot', color?, title }],       // Marker an einer Woche (Datum d, ISO)
 //     spans?:   [{ from, to, color?, title }],                      // schattierter Zeitraum
-//     panel?:   { label, series: [[d, v]], lines?: [{ v, label, color?, below? }], min?, color?, decimals? }, // Linie unter dem Chart
+//     panel?:   { label, series: [[d, v]], lines?: [{ v, label, color?, below? }], min?, max?, color?, decimals? }, // Linie unter dem Chart (max: Achse oben begrenzen, Ausreißer werden markiert)
 //     table?:   { title, note?, groups?: [{ label, span }], columns: [..], rows: [[..]] },
 //   }
 // }
