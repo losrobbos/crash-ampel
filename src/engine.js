@@ -2,14 +2,16 @@ export const COLORS = ['#2f8f5b', '#e0a100', '#c8402f'];
 export const LABEL = ['Grün', 'Gelb', 'Rot'];
 export const fredUrl = (id) => `https://fred.stlouisfed.org/series/${id}`;
 const level = (i, v) => (i.dir * v >= i.dir * i.t[1] ? 2 : i.dir * v >= i.dir * i.t[0] ? 1 : 0);
+const shiftDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const idxAt = (s, d) => { let lo = 0, hi = s.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (s[m][0] <= d) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
 
 // Bewertet alle Indikatoren zum Stichtag; fehlende Reihen werden herausgerechnet (Gewichte renormiert)
 // Indikatoren mit info: true bekommen Farbe und Trend, bleiben aber außerhalb von Score, Gesamt-Ampel und Backtest
+// i.lag (Tage): Ein Wert zählt erst, wenn er veröffentlicht ist (Datum + lag), sonst gilt der vorherige
 export function evaluate(cfg, series, date) {
   const rows = []; let sum = 0, wsum = 0;
   for (const i of cfg.indicators) {
-    const s = series[i.id] || [], k = idxAt(s, date);
+    const s = series[i.id] || [], k = idxAt(s, i.lag ? shiftDays(date, -i.lag) : date);
     if (k < 0 || new Date(date) - new Date(s[k][0]) > 9e9) continue; // noch nicht gestartet / veraltet
     const v = s[k][1], trend = v - s[Math.max(0, k - 4)][1];
     let lv = level(i, v);

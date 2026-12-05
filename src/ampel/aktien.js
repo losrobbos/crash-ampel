@@ -19,16 +19,17 @@ export default {
     text: (lv) => `Die Zeitungs-Unsicherheit (EPU) liegt mindestens doppelt so hoch wie sonst${lv.VIX_TS === 2 ? ', und der Optionsmarkt bestätigt es (VIX über VIX3M)' : ''}. Das trifft auf politische Schocks wie die Zollankündigungen 2025 zu, kam bei Corona 2020 aber erst nach dem Kurssturz. Finanzindikatoren und Ampel können in so einer Lage noch ruhig sein. Das ist ein Hinweis, kein Verkaufssignal.`,
   },
   refs: [['SPX', 'S&P 500'], ['NDX', 'NASDAQ 100']],
-  backtestNote: "Die Ampel wird für jede Woche mit den damals verfügbaren Reihen berechnet; fehlende Reihen werden herausgerechnet (der HY-Spread ist bei FRED nur für wenige Jahre abrufbar). Die 26-Wochen-Fenster überlappen, die Zahlen sind keine unabhängigen Beobachtungen. NFCI-Werte werden nachträglich revidiert und sind im Rückblick leicht zu gut. Kursdaten: Yahoo Finance, ohne Dividenden.",
+  backtestNote: "Die Ampel wird für jede Woche mit den damals verfügbaren Reihen berechnet; NFCI, St. Louis Stressindex und Erstanträge zählen erst ab ihrem Veröffentlichungstag; fehlende Reihen werden herausgerechnet (der HY-Spread ist bei FRED nur für wenige Jahre abrufbar). Die 26-Wochen-Fenster überlappen, die Zahlen sind keine unabhängigen Beobachtungen. NFCI-Werte werden nachträglich revidiert und sind im Rückblick leicht zu gut. Kursdaten: Yahoo Finance, ohne Dividenden.",
   // dir 1: höher = schlechter, -1: niedriger = schlechter; t = [Gelb ab, Rot ab]; w = Gewicht; scale = Anzeigebereich
+  // lag = Veröffentlichungsverzug in Tagen: Ein Wert zählt erst ab Datum + lag (NFCI: Wochenwert zum Freitag, erscheint am Mittwoch danach; St. Louis: Donnerstag danach; Erstanträge: Woche bis Samstag, erscheint am Donnerstag danach)
   indicators: [
-  { id: 'NFCI', scale: [-1, 1], name: 'NFCI', sub: 'Finanzbedingungen (Chicago Fed)', w: 0.25, dir: 1, t: [-0.3, 0], rise: 0.15, unit: '' },
-  { id: 'STLFSI4', scale: [-1.5, 3], name: 'St. Louis Stressindex', sub: 'Finanzstress (St. Louis Fed)', w: 0.1, dir: 1, t: [0, 1], unit: '' },
+  { id: 'NFCI', lag: 5, scale: [-1, 1], name: 'NFCI', sub: 'Finanzbedingungen (Chicago Fed)', w: 0.25, dir: 1, t: [-0.3, 0], rise: 0.15, unit: '' },
+  { id: 'STLFSI4', lag: 6, scale: [-1.5, 3], name: 'St. Louis Stressindex', sub: 'Finanzstress (St. Louis Fed)', w: 0.1, dir: 1, t: [0, 1], unit: '' },
   // Info-Indikator: Die Inversion kommt oft Jahre vor dem Markthoch (z. B. 2019 und 2022 rund 145 bis 156 Wochen davor) und färbte den Score bei intaktem Bullenmarkt gelb. Die Ampel soll akute Risiken zeigen.
   { id: 'T10Y3M', info: true, scale: [-1.5, 3.5], name: 'Zinskurve 10J − 3M', sub: 'Negativ = invertiert (mittelfristiges Rezessionsrisiko)', dir: -1, t: [0.5, 0], unit: ' Pp.' },
   { id: 'BAMLH0A0HYM2', scale: [2, 8], name: 'High-Yield-Spread', sub: 'Risikoaufschlag Unternehmensanleihen', w: 0.15, dir: 1, t: [4, 5.5], unit: ' Pp.' },
   { id: 'VIXCLS', scale: [10, 40], name: 'VIX', sub: 'Erwartete Schwankung S&P 500', w: 0.15, dir: 1, t: [20, 30], unit: '' },
-  { id: 'ICSA_REL', scale: [0, 50], fred: 'ICSA', basis: 'claims', raw: 'ICSA', name: 'Erstanträge Arbeitslosenhilfe', sub: '4-Wochen-Schnitt über 26-Wochen-Tief', w: 0.15, dir: 1, t: [10, 25], unit: ' %' },
+  { id: 'ICSA_REL', lag: 5, scale: [0, 50], fred: 'ICSA', basis: 'claims', raw: 'ICSA', name: 'Erstanträge Arbeitslosenhilfe', sub: '4-Wochen-Schnitt über 26-Wochen-Tief', w: 0.15, dir: 1, t: [10, 25], unit: ' %' },
   // Info-Indikator (info: true): wird angezeigt, zählt aber nicht in Score, Gesamt-Ampel und Backtest. Ist eine Umrechnung des Zinskurven-Abstands, daher nicht doppelt im Score.
   { id: 'REC_PROB', info: true, basis: 'recprob', raw: 'T10Y3M_MM', link: ['Modell bei der New York Fed (PDF)', 'https://www.newyorkfed.org/medialibrary/media/research/capital_markets/Prob_Rec.pdf'], scale: [0, 70], name: 'Rezessionswahrscheinlichkeit', sub: '12 Monate voraus (Modell der New York Fed)', dir: 1, t: [20, 30], unit: ' %' },
   // Info-Indikator: Nachrichten-Unsicherheit (Baker/Bloom/Davis). Seit 1990 war bei Werten ab 2,0 das Risiko eines Rückgangs von ≥ 10 % in 13 Wochen gut doppelt so hoch wie sonst. Schwelle 1,5 ist ein ungeprüfter Startwert.

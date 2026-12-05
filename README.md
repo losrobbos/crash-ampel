@@ -83,6 +83,7 @@ Alles Wichtige steht in `src/ampel/aktien.js`:
 - `dir` gibt die Richtung an (1 = höher ist schlechter, -1 = niedriger ist schlechter)
 - `w` ist das Gewicht (Summe muss nicht 1 sein, es wird normiert)
 - Gesamtfarbe: Score unter 0,5 grün, bis 1,2 gelb, darüber rot (in der Funktion `evaluate`)
+- `lag` je Indikator: Veröffentlichungsverzug in Tagen. Ein Wert zählt im Backtest erst ab seinem Erscheinungstag (NFCI 5, St. Louis 6, Erstanträge 5).
 - Backtest-Fenster: Parameter `H` (Standard 26 Wochen) in `backtest`
 
 Nach Änderungen im Dev-Modus (`npm run dev`) aktualisiert sich die Seite sofort.
