@@ -29,7 +29,7 @@ export const text = {
     kat: 'Marktstimmung', timing: 'Bestätigend',
     was: 'Der CBOE-Volatilitätsindex misst die Schwankung, die der Optionsmarkt für den S&P 500 in den nächsten 30 Tagen erwartet, das „Angstbarometer".',
     warum: 'Er zeigt direkt, wie nervös der Markt ist, und reagiert sofort. Damit bestätigt er akute Stressphasen schnell.',
-    lesen: 'Er ist ein Bestätigungs-, kein Frühwarnsignal: Vor Crashs steht er oft noch niedrig. Deshalb hat er nur ein kleines Gewicht.',
+    lesen: 'Er ist ein Bestätigungs-, kein Frühwarnsignal: Vor Crashs steht er oft noch niedrig. Deshalb zählt er weniger als der NFCI, der das Fundament der Ampel bildet. Auf der Signal-Seite markiert das Overlay „VIX-Schwelle“ Panikspitzen, die oft nahe am Kurstief lagen.',
   },
   REC_PROB: {
     kat: 'Konjunktur', timing: 'Frühindikator (Umrechnung der Zinskurve)',
@@ -67,8 +67,6 @@ export const more = [
   { name: 'Beschäftigungsquote', kat: 'Arbeitsmarkt', text: 'Anteil der Erwerbstätigen an der Bevölkerung. Eher nachlaufend, und das Niveau sinkt durch die Alterung strukturell. Aussagekräftiger ist die Variante für 25- bis 54-Jährige.', links: [['EMRATIO', fredUrl('EMRATIO')], ['25–54 Jahre', fredUrl('LNS12300060')]] },
   { id: 'PERMIT', name: 'Baugenehmigungen', kat: 'Konjunktur', text: 'Der Wohnungsbau ist stark zinsabhängig und dreht in der Regel früh. Ein anhaltender Rückgang gilt als klassisches Vorlaufsignal der Konjunktur.' },
   { id: 'UMCSENT', name: 'Verbrauchervertrauen (Michigan)', kat: 'Stimmung', text: 'Umfrage unter US-Haushalten. Der Konsum trägt den größten Teil der US-Wirtschaft, der Index taugt aber nur begrenzt fürs Timing.' },
-  { id: 'WALCL', name: 'Bilanzsumme der Fed', kat: 'Liquidität', text: 'Wächst die Bilanz, stützt das die Marktliquidität, schrumpft sie, wird Liquidität entzogen. Wichtiger Hintergrund, aber kein klares Timing-Signal.' },
   { id: 'RECPROUSM156N', name: 'Rezessionswahrscheinlichkeit (geglättet)', kat: 'Konjunktur', text: 'Modellbasierte Wahrscheinlichkeit, dass sich die US-Wirtschaft aktuell in einer Rezession befindet. Bestätigt eher, mit einigen Monaten Verzögerung.' },
-  { id: 'USREC', name: 'NBER-Rezessionsphasen', kat: 'Referenz', text: 'Offizielle Rezessionszeiträume, erst im Nachhinein festgelegt. Nützlich als Hintergrund in Charts und für spätere Backtests, nicht als Warnsignal.' },
   { name: 'Shiller-KGV (CAPE)', kat: 'Bewertung', text: 'Nicht bei FRED. Zeigt, wie teuer der Markt gemessen an den Gewinnen ist. Hohe Bewertung erhöht die Fallhöhe, sagt aber wenig über den Zeitpunkt.', links: [['multpl.com', 'https://www.multpl.com/shiller-pe']] },
 ];

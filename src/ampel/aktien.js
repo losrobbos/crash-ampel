@@ -1,12 +1,15 @@
 // Konfiguration der Aktien-Crash-Ampel: Indikatoren, Schwellen, Gewichte, Texte
 import { text, more } from './aktien.guide.js';
 
+const SCORE = { yellow: 0.5, red: 1.2, minWeight: 0.5 };
+const de = (x) => String(x).replace('.', ',');
+
 export default {
   id: 'aktien',
   navLabel: 'Ampel',
   dataFile: 'data-aktien.json',
   verdicts: ['Ruhige Lage', 'Erhöhte Vorsicht', 'Warnlage'],
-  score: { yellow: 0.5, red: 1.2, minWeight: 0.5 },
+  score: SCORE,
   // Sicherheitsregel: NFCI und HY-Spread gleichzeitig rot = mindestens Gelb
   floor: (lv) => (lv.NFCI === 2 && lv.BAMLH0A0HYM2 === 2 ? 1 : 0),
   // Sonderhinweis (kein Teil des Scores): erscheint über den Karten, wenn die Nachrichtenlage ungewöhnlich unsicher ist, auch bei grüner Ampel
@@ -37,7 +40,7 @@ export default {
     lead: "So liest du die Ampel: was die fünf Score-Indikatoren und die zusätzlichen Info-Indikatoren messen, warum sie für den Aktienmarkt zählen und wie die Gesamtfarbe entsteht. Die Ampel ist ein Orientierungswerkzeug und keine Prognose.",
     how: {
       intro: "Jeder Indikator bekommt eine Farbe, die als Punkte zählt (Grün 0, Gelb 1, Rot 2). Daraus wird ein gewichteter Durchschnitt, der Score, gebildet. Fehlt eine Reihe, wird sie herausgerechnet und die übrigen Gewichte werden neu verteilt.",
-      bullets: ["**Grün** bei einem Score unter 0,5, **Gelb** bis 1,2, darüber **Rot**.", "**Sicherheitsregel:** Sind NFCI und High-Yield-Spread gleichzeitig rot, ist die Gesamt-Ampel mindestens Gelb, auch wenn die übrigen Indikatoren ruhig sind.", "**Info-Indikatoren** (Zinskurve, Rezessionswahrscheinlichkeit, Nachrichten-Unsicherheit und VIX-Zeitstruktur) werden mit Farbe und Trend angezeigt, zählen aber nicht in Score, Gesamt-Ampel und Backtest.", "**Hinweis „Bedrohungslage erhöht“:** Liegt die Nachrichten-Unsicherheit (EPU) mindestens doppelt so hoch wie sonst, erscheint ein Hinweis über den Karten, auch bei grüner Ampel. Er ändert die Farbe nicht und ist kein Verkaufssignal.", "**Trend-Pfeil:** Auf den Karten zeigt er die Entwicklung der letzten vier Wochen. Eine Verschlechterung ist oft wichtiger als der absolute Wert."],
+      bullets: [`**Grün** bei einem Score unter ${de(SCORE.yellow)}, **Gelb** bis ${de(SCORE.red)}, darüber **Rot**.`, "**Sicherheitsregel:** Sind NFCI und High-Yield-Spread gleichzeitig rot, ist die Gesamt-Ampel mindestens Gelb, auch wenn die übrigen Indikatoren ruhig sind.", "**Info-Indikatoren** (Zinskurve, Rezessionswahrscheinlichkeit, Nachrichten-Unsicherheit und VIX-Zeitstruktur) werden mit Farbe und Trend angezeigt, zählen aber nicht in Score, Gesamt-Ampel und Backtest.", "**Hinweis „Bedrohungslage erhöht“:** Liegt die Nachrichten-Unsicherheit (EPU) mindestens doppelt so hoch wie sonst, erscheint ein Hinweis über den Karten, auch bei grüner Ampel. Er ändert die Farbe nicht und ist kein Verkaufssignal.", "**Trend-Pfeil:** Auf den Karten zeigt er die Entwicklung der letzten vier Wochen. Eine Verschlechterung ist oft wichtiger als der absolute Wert."],
     },
     limits: ["Die Ampel zeigt erhöhte Risikolagen, sie sagt keinen Crash voraus. Auch Rot-Phasen enden oft ohne größeren Rückgang.", "Viele Indikatoren sind eher bestätigend als vorlaufend. Die Zinskurve ist ein echter Frühindikator, kommt aber oft Jahre vor einem Marktrückgang und steht deshalb nur als Info daneben. Schnelle Kurs- und Volatilitätskorrekturen ohne Finanzstress (etwa Ende 2018 oder Anfang 2022) erfasst die Ampel erst spät oder gar nicht: Bei etwa der Hälfte der Wochen vor einem Rückgang von mindestens 10 % innerhalb von 13 Wochen war sie seit 1990 grün. Politische Schocks wie die Zölle 2025 zeigt die Nachrichten-Unsicherheit früh, Pandemie-Panik 2020 kam darin erst nach dem Kurssturz, und Ende 2018 (Zinswende der Fed) zeigt sie gar nichts.", "FRED-Werte wie der NFCI werden revidiert. Rückblickende Auswertungen sehen dadurch besser aus, als die Ampel in Echtzeit war.", "Schwellen und Gewichte sind Startwerte und stehen in src/ampel/aktien.js. Diese Seite liest sie von dort, sie bleibt also automatisch aktuell."],
     text,
