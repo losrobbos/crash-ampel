@@ -91,7 +91,7 @@ Nach Änderungen im Dev-Modus (`npm run dev`) aktualisiert sich die Seite sofort
 
 ## Tagesdaten (Signal-Seite)
 
-Die Signal-Seite zeigt S&P 500, NASDAQ 100 und Gold als Tageskurse (Eröffnung, Hoch, Tief, Schluss) mit einblendbaren Overlays wie VIX-Spitzen, Zinsinversion, Rezessionen, Leitzins und Inflation. Die Overlays werden über „+ Indikatoren“ aus einem nach Gruppen geordneten, durchsuchbaren Katalog gewählt; gewählte erscheinen als Chips, die per Klick ein- und ausgeblendet werden, mit Einstellungen (⚙) und Entfernen aus der Leiste (✕). Sie liest `public/data-daily.json`, das `scripts/daily.mjs` erzeugt.
+Die Signal-Seite zeigt S&P 500, NASDAQ 100 und Gold als Tageskurse (Eröffnung, Hoch, Tief, Schluss) mit einblendbaren Overlays wie VIX-Spitzen, Zinsinversion, Rezessionen, Leitzins und Inflation. Die Overlays werden über „+ Indikatoren“ aus einem nach Gruppen geordneten, durchsuchbaren Katalog gewählt; gewählte erscheinen als Chips, die per Klick ein- und ausgeblendet werden, mit Einstellungen (⚙) und Entfernen aus der Leiste (✕). Sie liest `public/data-daily.json`, das `scripts/daily.mjs` erzeugt, und zusätzlich die Wochenreihen der Ampel aus `public/data-aktien.json`.
 
 **Prinzip: Seed plus Nachladen.** Die lange Kurshistorie (S&P 500 ab 1970, NASDAQ 100 ab 1985, Gold-Future `GC=F` ab August 2000, früher liefert Yahoo nichts) wird nur einmal geladen und als Seed im Repository abgelegt:
 
@@ -123,6 +123,8 @@ Danach die Seeds prüfen und einchecken (`git add data/seed && git commit`), den
 - Der GitHub-Workflow committet die ergänzte Liste zurück ins Repository (deshalb `contents: write`). Fällt eine Quelle aus, bleibt die Liste unverändert, es erscheint nur eine Warnung. `MARGIN_AUTO=0` schaltet die Erkennung ab.
 
 Grenzen: Die Erkennung funktioniert erst seit der CME-Umstellung auf Prozentsätze (13.01.2026), und sie erkennt eine Änderung erst nach Gültigkeit (meist am Folgetag). Ändert Webull seinen Seitenaufbau, bricht sie mit einer Warnung ab. Die CME-Webseite selbst blockt Skripte, ihre öffentlichen SPAN-Dateien (`ftp.cmegroup.com/span/archive`) enden im September 2025. Von Hand kannst du jederzeit Einträge in `events` ergänzen oder automatisch erkannte korrigieren. Overlays lassen sich generell mit `refs: ['GOLD']` auf bestimmte Kurse beschränken (siehe `src/overlays/index.js`).
+
+**Ampel-Indikatoren (für alle Kurse):** Acht Overlays zeigen die Reihen der Crash-Ampel als Chart: NFCI, St. Louis Stressindex und High-Yield-Spread (Gruppe „Finanzbedingungen“), VIX-Dauerstress, VIX-Inversion (VIX / VIX3M) und Nachrichtenlage (EPU) (Gruppe „Markt“) sowie Erstanträge und Rezessionswahrscheinlichkeit (Gruppe „Konjunktur“). Zinskurve und VIX gab es schon als eigene Overlays. Es werden keine zusätzlichen Daten geladen: Die Werte kommen fertig berechnet aus `data-aktien.json`, Veröffentlichungsverzug, Schwellen und Farbregeln (einschließlich der Anstiegsregel beim NFCI) aus `src/ampel/aktien.js`, die Farben stimmen also Woche für Woche mit der Ampel überein. Jedes Overlay zeigt die Reihe mit Gelb- und Rot-Linie, schattiert Rot-Phasen (Gelb-Phasen optional), markiert den Beginn jeder Rot-Phase und hat eine Regime-Tabelle (Kurs nach 3 und 12 Monaten je Farbe). Die Schwellen lassen sich im Chart verändern, die Ampel selbst bleibt davon unberührt. Gebaut werden sie mit `ampelOverlay()` aus `src/overlays/ampel-indicator.js`.
 
 **Liquidität (für alle Kurse):** Drei Overlays in der Gruppe „Liquidität“ und der Realzins (Gruppe „Zinsen & Inflation“), alle aus FRED:
 

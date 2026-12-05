@@ -89,7 +89,7 @@ function Panel({ p, g, h, handlers }) {
       {lines.map((l, k) => (
         <g key={k}>
           <line x1="0" x2={W} y1={y(l.v)} y2={y(l.v)} stroke={l.color || INK} strokeDasharray="4 3" strokeWidth="1.2" />
-          <text x={W - 6} y={y(l.v) - 4} fontSize="12" fill={l.color || INK} textAnchor="end">{l.label}</text>
+          <text x={W - 6} y={y(l.v) + (l.below ? 13 : -4)} fontSize="12" fill={l.color || INK} textAnchor="end">{l.label}</text>
         </g>
       ))}
       {segsOf(p.vals).map((s, k) => <polyline key={k} points={s.join(' ')} fill="none" stroke={p.color || INK} strokeWidth="1.3" />)}

@@ -1,7 +1,13 @@
 export const COLORS = ['#2f8f5b', '#e0a100', '#c8402f'];
 export const LABEL = ['Grün', 'Gelb', 'Rot'];
 export const fredUrl = (id) => `https://fred.stlouisfed.org/series/${id}`;
-const level = (i, v) => (i.dir * v >= i.dir * i.t[1] ? 2 : i.dir * v >= i.dir * i.t[0] ? 1 : 0);
+const level = (i, v, t = i.t) => (i.dir * v >= i.dir * t[1] ? 2 : i.dir * v >= i.dir * t[0] ? 1 : 0);
+// Farbe (0 Grün, 1 Gelb, 2 Rot) des k-ten Werts einer Reihe, einschließlich der Anstiegsregel (i.rise in 4 Werten); t: abweichende Schwellen (Signal-Chart)
+export function levelAt(i, s, k, t = i.t) {
+  const v = s[k][1], trend = v - s[Math.max(0, k - 4)][1];
+  const lv = level(i, v, t);
+  return i.rise && lv === 0 && trend >= i.rise ? 1 : lv; // schneller Anstieg = mindestens Gelb
+}
 const shiftDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const idxAt = (s, d) => { let lo = 0, hi = s.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (s[m][0] <= d) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
 
@@ -13,9 +19,7 @@ export function evaluate(cfg, series, date) {
   for (const i of cfg.indicators) {
     const s = series[i.id] || [], k = idxAt(s, i.lag ? shiftDays(date, -i.lag) : date);
     if (k < 0 || new Date(date) - new Date(s[k][0]) > 9e9) continue; // noch nicht gestartet / veraltet
-    const v = s[k][1], trend = v - s[Math.max(0, k - 4)][1];
-    let lv = level(i, v);
-    if (i.rise && lv === 0 && trend >= i.rise) lv = 1; // schneller Anstieg = mindestens Gelb
+    const v = s[k][1], trend = v - s[Math.max(0, k - 4)][1], lv = levelAt(i, s, k);
     rows.push({ i, v, trend, lv, date: s[k][0] });
     if (!i.info) { sum += i.w * lv; wsum += i.w; } // Info-Indikatoren (info: true) werden angezeigt, zählen aber nicht in den Score
   }

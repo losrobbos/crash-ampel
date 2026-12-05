@@ -303,7 +303,12 @@ export function SignalView({ data }) {
 export default function SignalPage() {
   const [data, setData] = useState(null), [err, setErr] = useState(false);
   useEffect(() => {
-    fetch(import.meta.env.BASE_URL + 'data-daily.json').then((r) => { if (!r.ok) throw 0; return r.json(); }).then(setData).catch(() => setErr(true));
+    const get = (f) => fetch(import.meta.env.BASE_URL + f).then((r) => { if (!r.ok) throw 0; return r.json(); });
+    // Wochenreihen der Ampel (data-aktien.json) ergänzen die Tagesdatei für die Ampel-Overlays; Tagesreihen gleichen Namens haben Vorrang.
+    // Fehlt die Ampel-Datei, sind nur diese Overlays gesperrt
+    Promise.all([get('data-daily.json'), get('data-aktien.json').catch(() => null)])
+      .then(([daily, aktien]) => setData(aktien ? { ...daily, series: { ...aktien.series, ...daily.series } } : daily))
+      .catch(() => setErr(true));
   }, []);
   if (err) return <main><p className="msg">Noch keine Tagesdaten. Lokal einmalig <code>npm run daily:seed</code>, danach <code>npm run fetch</code> ausführen (erzeugt <code>public/data-daily.json</code>) und neu laden.</p></main>;
   if (!data) return <main><p className="msg">Lade Daten …</p></main>;
